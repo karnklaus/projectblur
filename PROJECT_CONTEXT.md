@@ -5,11 +5,31 @@
 ProjectBlur aims to provide privacy- and PDPA-conscious face anonymization for
 images, video files, cameras, and live streams. The repository currently
 contains independent OpenVINO and TensorFlow RetinaFace adapters, an experimental
-OpenCV YuNet adapter, Gaussian face blurring, and a FastAPI prototype API plus
-a browser camera or screen preview. The browser does not expose image upload.
-YuNet is the current CPU
+OpenCV YuNet adapter, Gaussian face blurring, a whitelist domain package, and a
+FastAPI prototype API plus a browser camera or screen preview. A desktop path
+anonymizes a camera or the screen in Python and publishes it to a system
+virtual camera, so a streaming application such as OBS Studio can broadcast it.
+The browser does not expose image upload. YuNet is the current CPU
 prototype default for responsiveness, while its accuracy remains under
-evaluation; the broader video and whitelist pipeline below is planned.
+evaluation; tracking and decision caching below are planned.
+
+## Positioning (DEC-011)
+
+ProjectBlur is positioned as an on-device, PDPA-conscious desktop tool, not the
+smallest possible model. "Lightweight" is an operational, system-level claim:
+it runs fully local with no cloud or server, keeps a small base install (GPU and
+virtual-camera support are optional extras), and meets a CPU-only baseline
+throughput target on a modest laptop at the default detection resolution, while
+scaling up in accuracy and FPS on capable hardware through the execution-provider
+and resolution knobs — never requiring a GPU for correct, fail-closed operation.
+
+Accuracy (recall, especially on small faces) is the primary objective. The app
+ships **exactly one validated detection model** and does not let end users choose
+the detector, so no configuration can silently drop below the validated recall.
+The specific model is selected by evidence in `EXP-006` (see `docs/DECISIONS.md`
+DEC-010 for the runtime and DEC-011 for this positioning). User-facing tuning is
+limited to execution provider (Auto/CPU/GPU), detection resolution, and detection
+interval, each defaulting to the privacy-safe value.
 
 ## Architecture Evolution
 
@@ -41,7 +61,7 @@ Track Decision Cache
         ↓
 Blur or Bypass
         ↓
-Preview / Recording / Virtual Camera
+Preview / Recording
 ```
 
 Face detection through `src/projectblur/detection`, Gaussian anonymization, and
@@ -66,7 +86,6 @@ These are unverified targets, not current performance claims:
 - CPU-first baseline with optional GPU acceleration
 - Non-blocking web interface and real-time preview
 - Reduced repeated recognition through tracking and decision caching
-- Optional virtual-camera output
 
 ## Technology Status
 
@@ -83,8 +102,9 @@ These are unverified targets, not current performance claims:
 | Whitelist search | FAISS HNSW | Under evaluation |
 | CPU optimization | OpenVINO 2026.2.1 | Current prototype trial; 6.49 FPS in the 2026-07-17 repeated synthetic adapter benchmark |
 | GPU optimization | TensorRT | Under evaluation |
-| Virtual camera | ProjectBlur-owned Windows Media Foundation source | Current Windows 11 x64 prototype: installed and synthetic-stream validated at 720p/1080p 30 FPS; capture integration, signing, and app compatibility pending |
 | Anonymization | Gaussian blur | Current image/frame prototype |
+| Screen ingestion | `mss` | Current virtual-camera input |
+| Virtual-camera output | `pyvirtualcam` over an installed driver | Current desktop output; throughput unmeasured |
 
 ## Privacy Requirements
 

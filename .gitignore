@@ -7,6 +7,8 @@ venv/
 __pycache__/
 *.pyc
 .pytest_cache/
+# Generated packaging metadata (setuptools); never commit.
+*.egg-info/
 .env
 .idea/
 .vscode/
@@ -19,6 +21,9 @@ data/whitelists/
 data/embeddings/
 benchmarks/tmp/
 models/
+# Evaluation datasets (e.g. WIDER FACE) are downloaded locally, may carry
+# non-commercial/redistribution terms, and are large: never commit the images.
+datasets/
 *.onnx
 *.weights
 *.pt
@@ -40,3 +45,7 @@ artifacts/**/*.bin
 # Keep locally obtained papers out of the public repository unless their
 # redistribution terms have been verified. Commit research notes and links.
 research/papers/**/paper.pdf
+
+# PyInstaller / build output
+build/
+dist/

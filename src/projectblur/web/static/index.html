@@ -3,235 +3,1337 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ProjectBlur Prototype</title>
+  <title>ProjectBlur</title>
   <style>
+    /*
+      Palette discipline for this world:
+      A calm, minimal scheme. Surfaces are soft charcoal rather than pure black;
+      green is a single muted sage accent, never a neon glow. Body text reads in
+      neutral grey (--ink); --mid carries values, headings, and active states;
+      --deep and --rule draw structure only and never carry a character of text.
+    */
     :root {
+      color-scheme: dark;
+
+      --black: #000000;
+      --charcoal: #1A1A1A;
+      --deep: #006600;
+      --mid: #00CC00;
+      --neon: #00FF00;
+      --bright: #55FF55;
+
+      --bench: #0B0D0B;
+      --rule: #003D00;
+      --ink: #00CC00;
+      --ink-2: #7FA882;
+      --dim: #828B85;
+
+      --mono: ui-monospace, "Cascadia Mono", "Segoe UI Mono", "SF Mono", Menlo, Consolas, monospace;
+      --sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+
+      --peg-w: 54px;
+      --dope-w: 320px;
+      --ease: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    /*
+      Light theme. The dark palette above is the original neon scheme and is left
+      untouched; this only takes effect when <html data-theme="light"> is set.
+      Neon greens are too light to seat white text on, so the accents deepen here
+      while the identity stays green-on-surface. --black flips to a near-white
+      surface that doubles as the "on-accent" ink, so filled buttons and alerts
+      keep contrast without editing a single component rule.
+    */
+    :root[data-theme="light"] {
       color-scheme: light;
-      --ink: #18201f;
-      --muted: #66706e;
-      --paper: #f5f7f6;
-      --panel: #ffffff;
-      --soft: #eef3f1;
-      --line: #d9dfdd;
-      --accent: #08796f;
-      --accent-dark: #075e57;
-      --danger: #a4382f;
-      font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
+
+      --black: #F5F8F5;
+      --charcoal: #E6EDE7;
+      --deep: #9DBBA5;
+      --mid: #0A7024;
+      --neon: #0A7024;
+      --bright: #06581D;
+
+      --bench: #EDF2EE;
+      --rule: #CBDBCF;
+      --ink: #143A20;
+      --ink-2: #4C6B54;
     }
+
     * { box-sizing: border-box; }
-    body { margin: 0; background: var(--paper); color: var(--ink); }
-    button, select, input { font: inherit; }
-    .app-bar { border-bottom: 1px solid var(--line); background: rgba(255, 255, 255, 0.92); }
-    .app-bar-inner { width: min(1240px, calc(100% - 32px)); min-height: 64px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; letter-spacing: -0.02em; }
-    .brand-mark { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 8px; background: var(--accent); color: white; font-size: 0.82rem; }
-    .prototype-badge { padding: 5px 9px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
-    main { width: min(1240px, calc(100% - 32px)); margin: 0 auto; padding: 32px 0 48px; }
-    .intro { display: flex; justify-content: space-between; align-items: end; gap: 32px; margin-bottom: 24px; }
-    .intro-copy { max-width: 680px; }
-    .eyebrow { margin: 0 0 8px; color: var(--accent-dark); font-size: 0.75rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; }
-    h1 { margin: 0; font-size: clamp(2rem, 5vw, 3.5rem); line-height: 1.02; letter-spacing: -0.05em; }
-    .intro-description { max-width: 420px; margin: 0; color: var(--muted); font-size: 0.95rem; line-height: 1.6; }
-    .workspace { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 16px; align-items: start; }
-    .controls, .result { border: 1px solid var(--line); border-radius: 16px; background: var(--panel); }
-    .controls { padding: 20px; }
-    h2 { margin: 0 0 6px; font-size: 1rem; letter-spacing: -0.01em; }
-    .hint { margin: 0; color: var(--muted); font-size: 0.82rem; line-height: 1.5; }
-    label { display: block; margin-bottom: 8px; font-size: 0.86rem; font-weight: 750; }
-    select { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel); color: var(--ink); }
-    .source-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
-    .control { margin-top: 20px; }
-    input[type="range"] { width: 100%; accent-color: var(--accent); }
-    .value-row { display: flex; justify-content: space-between; color: var(--muted); font-size: 0.82rem; }
-    button { min-height: 44px; padding: 11px 14px; border: 1px solid var(--accent-dark); border-radius: 9px; background: var(--accent); color: white; font-weight: 750; cursor: pointer; }
-    button:hover { background: var(--accent-dark); }
-    button.secondary { background: transparent; color: var(--accent-dark); }
-    button.secondary:hover { background: var(--soft); }
-    button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #73cfc4; outline-offset: 2px; }
-    button:disabled { cursor: not-allowed; opacity: 0.55; }
-    #stop-source { grid-column: 1 / -1; }
-    details { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }
-    summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--ink); font-size: 0.88rem; font-weight: 750; cursor: pointer; list-style: none; }
-    summary::-webkit-details-marker { display: none; }
-    summary::after { content: '+'; color: var(--muted); font-size: 1.1rem; font-weight: 500; }
-    details[open] summary::after { content: '−'; }
-    .detail-body { padding-top: 16px; }
-    .privacy { margin: 16px 0 0; color: var(--muted); font-size: 0.76rem; line-height: 1.5; }
-    .status { min-height: 24px; margin: 0; padding: 12px 16px; border-bottom: 1px solid var(--line); color: var(--accent-dark); font-size: 0.84rem; line-height: 1.45; }
-    .status.error { color: var(--danger); }
-    .metrics-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 16px 0; }
-    .metric { margin: 0; padding: 10px 12px; border-radius: 8px; background: var(--paper); }
-    .metric dt { color: var(--muted); font-size: 0.72rem; font-weight: 750; letter-spacing: 0.06em; text-transform: uppercase; }
-    .metric dd { margin: 4px 0 0; font-size: 1rem; font-variant-numeric: tabular-nums; }
-    .metrics-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .result { min-height: 590px; overflow: hidden; }
-    .result-header { min-height: 49px; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 16px; border-bottom: 1px solid var(--line); }
-    .result-title { margin: 0; font-size: 0.88rem; font-weight: 750; }
-    .result-tools { display: flex; align-items: center; gap: 12px; }
-    .export-actions { display: inline-flex; gap: 8px; }
-    .export-actions button { min-height: 36px; padding: 7px 10px; font-size: 0.76rem; }
-    .view-switch { display: inline-flex; padding: 3px; border: 1px solid var(--line); border-radius: 9px; background: var(--soft); }
-    .view-switch button { min-height: 30px; padding: 5px 10px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); font-size: 0.76rem; }
-    .view-switch button:hover { background: var(--panel); color: var(--ink); }
-    .view-switch button[aria-pressed="true"] { background: var(--panel); color: var(--accent-dark); }
-    .privacy-state { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font-size: 0.76rem; }
-    .privacy-state::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
-    .stage { min-height: 492px; display: grid; align-items: center; padding: 16px; background: #edf1ef; }
-    .preview-grid { display: grid; grid-template-columns: 1fr; gap: 12px; width: 100%; }
-    .preview { display: none; min-width: 0; }
-    .preview.visible { display: block; }
-    .preview-label { margin: 0 0 7px; color: var(--muted); font-size: 0.72rem; font-weight: 750; letter-spacing: 0.08em; text-transform: uppercase; }
-    .media-frame { display: block; width: 100%; max-height: 460px; border-radius: 10px; object-fit: contain; background: #111615; }
-    .placeholder { max-width: 360px; margin: auto; color: var(--muted); text-align: center; line-height: 1.6; }
-    .placeholder-icon { width: 48px; height: 48px; margin: 0 auto 16px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); color: var(--accent-dark); font-size: 1.2rem; font-weight: 800; }
-    .placeholder strong { display: block; margin-bottom: 6px; color: var(--ink); font-size: 0.95rem; }
-    .page-note { max-width: 780px; margin: 20px 0 0 auto; color: var(--muted); font-size: 0.76rem; line-height: 1.55; text-align: right; }
-    #capture-canvas, #source-frame-canvas, #original-frame-canvas { display: none; }
-    @media (min-width: 821px) {
-      .preview-grid.live .media-frame { height: clamp(360px, calc(100vh - 300px), 620px); max-height: none; }
+
+    html, body { height: 100%; }
+
+    body {
+      margin: 0;
+      background: var(--black);
+      color: var(--ink);
+      font-family: var(--sans);
+      font-variant-numeric: tabular-nums;
+      -webkit-font-smoothing: antialiased;
     }
-    @media (max-width: 820px) {
-      .intro { display: block; }
-      .intro-description { margin-top: 12px; }
-      .workspace { grid-template-columns: 1fr; }
-      .result { min-height: 440px; }
-      .stage { min-height: 340px; }
-      .preview-grid.live .media-frame { max-height: 60vh; }
-      .page-note { margin-left: 0; text-align: left; }
+
+    button, select, input { font: inherit; color: inherit; }
+
+    /* Monospace survives only where it earns its keep: as measurement lettering
+       on the numeric readouts and metric values. */
+    .readout .rv,
+    .scale output,
+    .line dd,
+    .st-stats dd { font-family: var(--mono); }
+
+    /* ---------- bench shell ---------- */
+
+    .bench {
+      display: grid;
+      grid-template-columns: var(--peg-w) minmax(0, 1fr) var(--dope-w);
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      height: 100dvh;
+      background: var(--bench);
     }
-    @media (max-width: 520px) {
-      .app-bar-inner, main { width: min(100% - 24px, 1240px); }
-      main { padding-top: 24px; }
-      .intro { margin-bottom: 20px; }
-      .controls { padding: 16px; }
-      .source-actions, .metrics-actions { grid-template-columns: 1fr; }
-      #stop-source { grid-column: auto; }
-      .result-header, .result-tools { align-items: flex-start; flex-direction: column; gap: 8px; }
-      .export-actions { width: 100%; }
-      .export-actions button { flex: 1; }
-      .stage { padding: 10px; }
+
+    /* ---------- registration strip ---------- */
+
+    .peg {
+      grid-column: 1;
+      grid-row: 1 / -1;
+      position: relative;
+      overflow: hidden;
+      background: var(--black);
+      border-right: 1px solid var(--rule);
+    }
+
+    .peg svg { display: block; width: 100%; height: calc(100% + 34px); }
+
+    /* ---------- head ---------- */
+
+    .head {
+      grid-column: 2 / -1;
+      grid-row: 1;
+      display: flex;
+      align-items: stretch;
+      gap: 0;
+      border-bottom: 1px solid var(--rule);
+      background: var(--black);
+    }
+
+    .lockup {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 20px;
+      border-right: 1px solid var(--rule);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 0.76rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--mid);
+      white-space: nowrap;
+    }
+
+    .mark { display: block; width: 22px; height: 22px; color: var(--mid); }
+
+    .readouts {
+      flex: 1 1 auto;
+      display: grid;
+      grid-template-columns: minmax(190px, 1.2fr) repeat(3, minmax(0, 1fr));
+      min-width: 0;
+    }
+
+    .readout {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 4px;
+      min-width: 0;
+      padding: 10px 18px;
+      border-right: 1px solid var(--rule);
+    }
+
+    .readout:last-child { border-right: 0; }
+
+    .readout dt,
+    .readout .rt {
+      margin: 0;
+      font-size: 0.60rem;
+      font-weight: 500;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--ink-2);
+    }
+
+    .readout dd,
+    .readout .rv {
+      margin: 0;
+      font-size: 0.95rem;
+      font-weight: 500;
+      letter-spacing: 0;
+      color: var(--mid);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .state {
+      justify-content: center;
+      background: var(--black);
+    }
+
+    #state-headline {
+      font-size: 1.25rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      color: var(--mid);
+    }
+
+    /* Inversion is this world's alarm: a frame flashed against the light. */
+    body.gate-open .state { background: var(--bright); }
+    body.gate-open .state .rt { color: #1F3A2A; }
+    body.gate-open #state-headline { color: var(--black); }
+
+    body:not(:has(#preview-grid.live)) #state-headline { color: var(--ink-2); }
+
+    /* ---------- stage column ---------- */
+
+    .stage-col {
+      grid-column: 2;
+      grid-row: 2;
+      display: grid;
+      grid-template-rows: minmax(0, 1fr) auto;
+      min-width: 0;
+      min-height: 0;
+      border-right: 1px solid var(--rule);
+    }
+
+    .gate {
+      position: relative;
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      padding: 30px 22px 22px;
+      background: var(--black);
+    }
+
+    .gate-marks {
+      position: absolute;
+      inset: 14px;
+      width: calc(100% - 28px);
+      height: calc(100% - 28px);
+      pointer-events: none;
+      color: var(--deep);
+      transition: color 0.4s var(--ease);
+    }
+
+    .gate-marks span {
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      border: 1px solid currentColor;
+    }
+
+    .gate-marks span:nth-child(1) { top: 0; left: 0; border-right: 0; border-bottom: 0; }
+    .gate-marks span:nth-child(2) { top: 0; right: 0; border-left: 0; border-bottom: 0; }
+    .gate-marks span:nth-child(3) { bottom: 0; left: 0; border-right: 0; border-top: 0; }
+    .gate-marks span:nth-child(4) { bottom: 0; right: 0; border-left: 0; border-top: 0; }
+
+    body:has(#preview-grid.live) .gate-marks { color: var(--mid); }
+    body.gate-open .gate-marks { color: var(--bright); }
+
+    .preview-grid { display: none; min-width: 0; min-height: 0; max-width: 100%; max-height: 100%; }
+    .preview-grid.live { display: flex; }
+
+    .preview { display: none; min-width: 0; min-height: 0; max-width: 100%; max-height: 100%; }
+    .preview.visible { display: flex; }
+
+    /* The slate sits on the gate, so it never eats the frame's height budget. */
+    .preview-label {
+      position: absolute;
+      top: 10px;
+      left: 22px;
+      margin: 0;
+      font-size: 0.60rem;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--ink-2);
+    }
+
+    /* Fit to the gate, whatever the source resolution: a shared 1440p desktop
+       and a 4:3 webcam both letterbox inside the same box. */
+    .media-frame {
+      display: block;
+      width: auto;
+      height: auto;
+      max-width: 100%;
+      max-height: 100%;
+      min-width: 0;
+      min-height: 0;
+      object-fit: contain;
+      border: 1px solid var(--rule);
+      background: var(--black);
+    }
+
+    body.gate-open .media-frame { border-color: var(--bright); }
+
+    @keyframes settle {
+      from { opacity: 0.72; }
+      to { opacity: 1; }
+    }
+
+    .preview.visible .media-frame { animation: settle 160ms var(--ease); }
+
+    .placeholder {
+      max-width: 46ch;
+      text-align: center;
+      font-family: var(--sans);
+      color: var(--ink-2);
+      line-height: 1.6;
+    }
+
+    .placeholder strong {
+      display: block;
+      margin: 14px 0 6px;
+      font-family: var(--mono);
+      font-size: 0.95rem;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--mid);
+    }
+
+    .placeholder svg { width: 46px; height: 46px; color: var(--deep); }
+
+    .scratch { position: absolute; left: -9999px; width: 1px; height: 1px; }
+
+    /* ---------- bench (controls under the gate) ---------- */
+
+    .gate-bar {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 10px 18px;
+      border-top: 1px solid var(--rule);
+      background: var(--black);
+    }
+
+    .gate-bar .lbl {
+      flex: none;
+      font-size: 0.60rem;
+      font-weight: 500;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--ink-2);
+    }
+
+    .gate-bar-row { display: flex; flex: 1; gap: 10px; }
+    .gate-bar-row #show-original { flex: 2; min-height: 42px; }
+    .gate-bar-row #show-anonymized { flex: 1; min-height: 42px; }
+
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      border-top: 1px solid var(--rule);
+      background: var(--charcoal);
+    }
+
+    .opt { display: contents; }
+    .opt[hidden] { display: none; }
+
+    input[type="color"] {
+      width: 100%;
+      height: 30px;
+      margin: 4px 0 2px;
+      padding: 0 2px;
+      border: 1px solid var(--deep);
+      border-radius: 2px;
+      background: var(--black);
+      cursor: pointer;
+    }
+
+    .hint {
+      margin: 8px 0 0;
+      font-family: var(--sans);
+      font-size: 0.60rem;
+      line-height: 1.4;
+      color: var(--ink-2);
+    }
+
+    .cell {
+      padding: 12px 18px 13px;
+      border-right: 1px solid var(--rule);
+      border-bottom: 1px solid var(--rule);
+      min-width: 0;
+    }
+
+    .cell:nth-child(3n) { border-right: 0; }
+    .cell:nth-last-child(-n + 3) { border-bottom: 0; }
+
+    .cell > .lbl {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 0.60rem;
+      font-weight: 500;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--ink-2);
+    }
+
+    .row { display: flex; gap: 8px; }
+    .row > * { flex: 1; min-width: 0; }
+
+    button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 40px;
+      padding: 9px 12px;
+      border: 1px solid var(--deep);
+      border-radius: 2px;
+      background: var(--black);
+      color: var(--mid);
+      font-size: 0.76rem;
+      font-weight: 500;
+      letter-spacing: 0.01em;
+      cursor: pointer;
+      transition: background 0.14s var(--ease), color 0.14s var(--ease), border-color 0.14s var(--ease);
+    }
+
+    button:hover:not(:disabled) { border-color: var(--mid); color: var(--bright); }
+
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    button.hold {
+      border-color: var(--mid);
+      touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    button.hold:active:not(:disabled),
+    body.gate-open button.hold {
+      background: var(--bright);
+      border-color: var(--bright);
+      color: var(--black);
+    }
+
+    button[aria-pressed="true"]:not(.hold) {
+      border-color: var(--mid);
+      color: var(--bright);
+      background: var(--charcoal);
+    }
+
+    .ic { width: 15px; height: 15px; flex: none; }
+
+    select {
+      width: 100%;
+      min-height: 40px;
+      padding: 9px 11px;
+      border: 1px solid var(--deep);
+      border-radius: 2px;
+      background: var(--black);
+      color: var(--mid);
+      font-size: 0.76rem;
+      letter-spacing: 0.04em;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      margin: 4px 0 2px;
+      accent-color: var(--mid);
+      background: transparent;
+    }
+
+    .scale {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      font-size: 0.60rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-2);
+    }
+
+    .scale output {
+      font-size: 0.95rem;
+      font-weight: 500;
+      letter-spacing: 0;
+      color: var(--mid);
+    }
+
+    :is(button, select, input, a):focus-visible {
+      outline: 2px solid var(--bright);
+      outline-offset: 2px;
+    }
+
+    /* ---------- dope sheet ---------- */
+
+    .dope {
+      grid-column: 3;
+      grid-row: 2;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      background: var(--black);
+      overflow-y: auto;
+    }
+
+    .dope h2 {
+      margin: 0;
+      padding: 14px 18px 12px;
+      border-bottom: 1px solid var(--rule);
+      font-size: 0.60rem;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--mid);
+    }
+
+    .sheet { margin: 0; padding: 0; }
+
+    .line {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 9px 18px;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .line dt {
+      font-size: 0.60rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ink-2);
+      white-space: nowrap;
+    }
+
+    .line dd {
+      margin: 0;
+      font-size: 0.76rem;
+      font-weight: 500;
+      color: var(--mid);
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .line.spine {
+      align-items: baseline;
+      padding: 14px 18px 12px;
+      border-bottom: 1px solid var(--deep);
+    }
+
+    .line.spine dd {
+      font-size: 1.25rem;
+      font-weight: 500;
+      letter-spacing: 0;
+      color: var(--mid);
+    }
+
+    .dope-actions { display: flex; gap: 8px; padding: 14px 18px; }
+    .dope-actions button { flex: 1; }
+
+    .note {
+      margin: 0;
+      padding: 0 18px 18px;
+      font-family: var(--sans);
+      font-size: 0.76rem;
+      line-height: 1.6;
+      color: var(--ink-2);
+    }
+
+    /* ---------- status ---------- */
+
+    .status {
+      grid-column: 2 / -1;
+      grid-row: 3;
+      margin: 0;
+      padding: 11px 20px;
+      min-height: 42px;
+      border-top: 1px solid var(--rule);
+      background: var(--black);
+      font-size: 0.76rem;
+      line-height: 1.5;
+      color: var(--ink-2);
+    }
+
+    .status.error {
+      background: var(--bright);
+      color: var(--black);
+      font-weight: 700;
+    }
+
+    /* ---------- section tabs ---------- */
+
+    .tabs {
+      display: flex;
+      align-items: stretch;
+      border-right: 1px solid var(--rule);
+    }
+
+    .tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 0 18px;
+      background: transparent;
+      border: 0;
+      border-right: 1px solid var(--rule);
+      color: var(--ink-2);
+      font-size: 0.66rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .tab:last-child { border-right: 0; }
+    .tab:hover { color: var(--mid); background: var(--charcoal); }
+    .tab[aria-selected="true"] { color: var(--black); background: var(--mid); }
+
+    .tab-badge {
+      min-width: 18px;
+      padding: 1px 5px;
+      border: 1px solid currentColor;
+      border-radius: 999px;
+      font-size: 0.6rem;
+      text-align: center;
+    }
+
+    /* The whitelist, video, and stream views share the content and control rows. */
+    .view-whitelist,
+    .view-stream,
+    .view-video {
+      grid-column: 2 / -1;
+      grid-row: 2 / 4;
+      display: none;
+      min-height: 0;
+      overflow: auto;
+      background: var(--bench);
+    }
+
+    body.mode-whitelist .stage-col,
+    body.mode-whitelist .dope,
+    body.mode-whitelist .status,
+    body.mode-stream .stage-col,
+    body.mode-stream .dope,
+    body.mode-stream .status,
+    body.mode-video .stage-col,
+    body.mode-video .dope,
+    body.mode-video .status { display: none; }
+
+    body.mode-whitelist .view-whitelist { display: block; }
+    body.mode-stream .view-stream { display: block; }
+    body.mode-video .view-video { display: block; }
+
+    /* Virtual-camera panel, reusing the whitelist panel look. */
+    .st-wrap { padding: 20px; max-width: 720px; }
+    .st-wrap .lede { margin: 0 0 16px; color: var(--dim); }
+    .st-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .st-stats {
+      margin: 14px 0 0;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 1px;
+      background: var(--rule);
+      border: 1px solid var(--rule);
+    }
+    .st-stats div { background: var(--black); padding: 9px 10px; }
+    .st-stats dt {
+      margin: 0 0 3px;
+      font-size: 0.58rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ink-2);
+    }
+    .st-stats dd { margin: 0; font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+    .st-wrap h2 { margin: 0 0 4px; }
+    .st-wrap .row-inline { display: flex; align-items: center; gap: 8px; }
+    .st-wrap .wl-field select,
+    .st-wrap .wl-field input[type="number"],
+    .st-wrap .wl-field input[type="color"] {
+      width: 100%;
+      padding: 8px 10px;
+      background: var(--charcoal);
+      border: 1px solid var(--rule);
+      border-radius: 3px;
+      color: var(--ink);
+    }
+    /* .wl-field and .st-stats set a display, which would defeat the hidden
+       attribute the source and method toggles rely on. */
+    .wl-field[hidden],
+    .st-stats[hidden] { display: none; }
+
+    /* Upload-and-export video panel, reusing the whitelist panel look. */
+    .vid-wrap { padding: 20px; max-width: 640px; }
+    .vid-wrap h2 { margin: 0 0 4px; }
+    .vid-wrap .lede { margin: 0 0 16px; color: var(--dim); }
+    .vid-field { margin-bottom: 14px; display: grid; gap: 5px; }
+    .vid-field label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    .vid-field input[type="file"],
+    .vid-field select,
+    .vid-field input[type="range"],
+    .vid-field input[type="color"] { width: 100%; }
+    .vid-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .vid-primary {
+      margin-top: 6px;
+      padding: 10px 14px;
+      border: 1px solid var(--mid);
+      background: var(--mid);
+      color: var(--black);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+    }
+    .vid-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+    .vid-status { margin: 12px 0 0; min-height: 1.2em; }
+    .vid-status.error { color: #ff9c9c; }
+    .vid-progress { width: 100%; margin-top: 10px; }
+    .vid-progress[hidden] { display: none; }
+    .vid-note { margin: 8px 0 0; color: var(--dim); font-size: 0.8rem; }
+    .vid-download {
+      display: inline-block;
+      margin-top: 12px;
+      padding: 8px 12px;
+      border: 1px solid var(--mid);
+      color: var(--mid);
+      text-decoration: none;
+    }
+    .vid-download[hidden] { display: none; }
+
+    .wl-wrap {
+      display: grid;
+      grid-template-columns: minmax(280px, 380px) minmax(0, 1fr);
+      gap: 1px;
+      min-height: 100%;
+      background: var(--rule);
+    }
+
+    .wl-panel { background: var(--black); padding: 20px; }
+    .wl-panel h2 {
+      margin: 0 0 4px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--mid);
+    }
+    .wl-panel .lede { margin: 0 0 16px; font-size: 0.72rem; line-height: 1.6; color: var(--ink-2); }
+
+    .wl-field { margin-bottom: 12px; display: flex; flex-direction: column; gap: 5px; }
+    .wl-field label {
+      font-size: 0.62rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-2);
+    }
+    .wl-field input[type="text"],
+    .wl-field input[type="date"],
+    .wl-field input[type="file"] {
+      width: 100%;
+      padding: 8px 10px;
+      background: var(--charcoal);
+      border: 1px solid var(--rule);
+      border-radius: 3px;
+      color: var(--ink);
+    }
+    .wl-field input:focus { outline: 1px solid var(--mid); }
+    .wl-hint { font-size: 0.66rem; line-height: 1.5; color: var(--ink-2); margin: 2px 0 0; }
+
+    .wl-primary {
+      width: 100%;
+      margin-top: 6px;
+      padding: 10px;
+      background: var(--mid);
+      color: var(--black);
+      border: 0;
+      border-radius: 3px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+    }
+    .wl-primary:hover { background: var(--bright); }
+    .wl-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .wl-people { background: var(--black); padding: 20px; min-width: 0; }
+    .people-table { width: 100%; border-collapse: collapse; font-size: 0.74rem; }
+    .people-table th {
+      text-align: left;
+      padding: 8px;
+      border-bottom: 1px solid var(--rule);
+      font-size: 0.6rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ink-2);
+      font-weight: 600;
+    }
+    .people-table td { padding: 9px 8px; border-bottom: 1px solid var(--rule); vertical-align: middle; }
+    .people-table tr.suspended td { opacity: 0.45; }
+    .people-table .num { text-align: center; }
+    .people-empty { padding: 24px 8px; color: var(--ink-2); font-size: 0.74rem; }
+
+    .wl-action {
+      padding: 5px 9px;
+      background: transparent;
+      border: 1px solid var(--rule);
+      border-radius: 3px;
+      color: var(--ink);
+      font-size: 0.66rem;
+      cursor: pointer;
+    }
+    .wl-action:hover { border-color: var(--mid); color: var(--mid); }
+    .wl-action.danger:hover { border-color: var(--bright); color: var(--bright); }
+
+    .wl-status { margin: 10px 0 0; font-size: 0.7rem; line-height: 1.5; color: var(--ink-2); min-height: 18px; }
+    .wl-status.error { color: var(--bright); font-weight: 700; }
+
+    /* The live view's whitelist toggle sits in the controls row. */
+    .cell-guard .row-inline { display: flex; align-items: center; gap: 8px; }
+    .cell-guard input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--mid); }
+
+    /* ---------- theme toggle ---------- */
+
+    .theme-toggle {
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 0;
+      padding: 0 18px;
+      background: transparent;
+      border: 0;
+      border-left: 1px solid var(--rule);
+      border-radius: 0;
+      color: var(--ink-2);
+      cursor: pointer;
+      transition: color 0.14s var(--ease);
+    }
+
+    .theme-toggle:hover { color: var(--mid); }
+    .theme-toggle .ic { width: 17px; height: 17px; }
+    .theme-toggle .icon-sun { display: none; }
+    :root[data-theme="light"] .theme-toggle .icon-sun { display: block; }
+    :root[data-theme="light"] .theme-toggle .icon-moon { display: none; }
+
+    /* The perforation is painted from theme tokens so it inverts with the palette
+       and returns to the original black-on-green in the dark theme. */
+    .peg pattern rect { fill: var(--black); stroke: var(--deep); }
+
+    /* The gate-open alarm text needs the light "on-accent" ink under the light
+       theme; the dark theme keeps its original value. */
+    :root[data-theme="light"] body.gate-open .state .rt { color: var(--black); }
+
+    /* ---------- adaptation ---------- */
+
+    @media (min-width: 1400px) {
+      /* One row, weighted: the source cell holds three buttons, the rest one control. */
+      .controls { grid-template-columns: 1.5fr 1fr 1fr 1.15fr 1.15fr 1.2fr; }
+      .cell { border-bottom: 0; border-right: 1px solid var(--rule); }
+      .cell:nth-child(3n) { border-right: 1px solid var(--rule); }
+      .cell:last-child { border-right: 0; }
+    }
+
+    @media (max-width: 1180px) {
+      .bench {
+        grid-template-columns: var(--peg-w) minmax(0, 1fr);
+        grid-template-rows: auto minmax(0, 1fr) auto auto;
+        height: auto;
+        min-height: 100dvh;
+      }
+      .stage-col { grid-column: 2; grid-row: 2; border-right: 0; }
+      .dope {
+        grid-column: 2;
+        grid-row: 3;
+        border-top: 1px solid var(--rule);
+        overflow: visible;
+      }
+      .status { grid-row: 4; }
+      .media-frame { max-height: 60vh; }
+      .controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .cell { border-right: 0; border-bottom: 1px solid var(--rule); }
+      .cell:nth-child(3n) { border-right: 1px solid var(--rule); }
+      .cell:nth-child(2n) { border-right: 0; }
+      .cell:nth-last-child(-n + 3) { border-bottom: 1px solid var(--rule); }
+      .cell:nth-last-child(-n + 2) { border-bottom: 0; }
+    }
+
+    @media (max-width: 720px) {
+      :root { --peg-w: 26px; }
+      .controls { grid-template-columns: minmax(0, 1fr); }
+      .cell:nth-child(n) { grid-column: span 1; border-right: 0; border-bottom: 1px solid var(--rule); }
+      .cell:last-child { border-bottom: 0; }
+      .gate-bar { flex-direction: column; align-items: stretch; gap: 10px; }
+      .gate-bar-row { flex-wrap: wrap; }
+      .head { flex-wrap: wrap; }
+      .lockup { flex: 1 0 100%; border-right: 0; border-bottom: 1px solid var(--rule); padding: 12px 16px; }
+      .readouts { flex: 1 0 100%; grid-template-columns: 1fr 1fr; }
+      .readout { border-bottom: 1px solid var(--rule); }
+      .readout:nth-child(2n) { border-right: 0; }
+      .readout:nth-last-child(-n + 2) { border-bottom: 0; }
+      .gate { padding: 14px; }
+      .gate-marks { inset: 8px; width: calc(100% - 16px); height: calc(100% - 16px); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+      }
     }
   </style>
+  <script>
+    // Resolve the theme before first paint: a saved choice wins, otherwise the
+    // operating-system preference decides. Setting the attribute here avoids a
+    // flash of the wrong palette while the main script loads.
+    (function () {
+      try {
+        var saved = localStorage.getItem('projectblur-theme');
+        var theme = saved
+          || (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+        document.documentElement.setAttribute('data-theme', theme);
+      } catch (e) {
+        document.documentElement.setAttribute('data-theme', 'dark');
+      }
+    })();
+  </script>
 </head>
 <body>
-  <nav class="app-bar" aria-label="Application">
-    <div class="app-bar-inner">
-      <div class="brand"><span class="brand-mark" aria-hidden="true">PB</span>ProjectBlur</div>
-      <span class="prototype-badge">Local prototype</span>
+<!--
+THESIS: Anonymization is a matte laid over a frame, not a metric on a dashboard.
+This console refuses the dock grid of identical card panels.
+OWN-WORLD: Soft charcoal bench, charcoal panels, a single muted sage green used
+as a quiet accent and never as a glow. Neutral grey carries body text; sage draws
+values, headings, and active states; darker greens draw structure only. A muted
+registration strip is the spine, metrics read as a hairline-ruled dope sheet,
+monospace survives only as numeric measurement lettering. Visible labels are plain product language
+(blur, original, source); the film lexicon survives only in class and function names.
+STORY: The operator sees one clamped frame and one word of state, and trusts the
+protection without stopping their broadcast.
+FIRST VIEWPORT: Peg strip down the left; state, faces, source and rate across the
+head; the gate fills the centre; ruled dope sheet right; matte controls beneath.
+FORM: The Matte Bench, candidate 6 of 7, seed a37fdf28.
+FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, and DESIGN.md
+-->
+  <div class="bench">
+
+    <div class="peg" aria-hidden="true">
+      <svg preserveAspectRatio="none">
+        <defs>
+          <pattern id="perf" x="0" y="0" width="54" height="34" patternUnits="userSpaceOnUse">
+            <rect x="19" y="9" width="16" height="16" rx="3" fill="#16191D" stroke="#33443A" stroke-width="1"></rect>
+          </pattern>
+        </defs>
+        <rect width="100%" height="100%" fill="url(#perf)"></rect>
+      </svg>
     </div>
-  </nav>
-  <main>
-    <header class="intro">
-      <div class="intro-copy">
-        <p class="eyebrow">Private live preview</p>
-        <h1>Anonymize faces as you watch.</h1>
+
+    <header class="head">
+      <div class="lockup">
+        <svg class="mark" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+          <rect x="1.5" y="3.5" width="17" height="13" rx="1"></rect>
+          <path d="M6 16.5V9.5h8v7" fill="currentColor" stroke="none"></path>
+        </svg>
+        <h1>ProjectBlur</h1>
       </div>
-      <p class="intro-description">Choose a camera or screen. ProjectBlur processes each frame locally and blurs every face it detects.</p>
+
+      <nav class="tabs" role="tablist" aria-label="Sections">
+        <button class="tab" type="button" role="tab" id="tab-live" data-view="live" aria-selected="true" aria-controls="view-live">Main</button>
+        <button class="tab" type="button" role="tab" id="tab-video" data-view="video" aria-selected="false" aria-controls="view-video">Video</button>
+        <button class="tab" type="button" role="tab" id="tab-stream" data-view="stream" aria-selected="false" aria-controls="view-stream">Stream</button>
+        <button class="tab" type="button" role="tab" id="tab-whitelist" data-view="whitelist" aria-selected="false" aria-controls="view-whitelist">
+          Whitelist <span class="tab-badge" id="tab-whitelist-count">0</span>
+        </button>
+        <button class="tab" type="button" role="tab" id="tab-stream" data-view="sett" aria-selected="false" aria-controls="view-settings">Settings</button>
+      </nav>
+
+      <dl class="readouts">
+        <div class="readout state">
+          <dt class="rt">Status</dt>
+          <dd class="rv" id="state-headline">No source</dd>
+        </div>
+        <div class="readout">
+          <dt class="rt">Faces blurred</dt>
+          <dd class="rv" id="face-count">--</dd>
+        </div>
+        <div class="readout">
+          <dt class="rt">Source</dt>
+          <dd class="rv" id="source-name">None</dd>
+        </div>
+        <div class="readout">
+          <dt class="rt">Frame rate</dt>
+          <dd class="rv" id="live-rate">--</dd>
+        </div>
+      </dl>
+
+      <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to light mode" aria-pressed="false" title="Toggle light and dark mode">
+        <svg class="ic icon-moon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M16.5 11.7A6.5 6.5 0 0 1 8.3 3.5a6.5 6.5 0 1 0 8.2 8.2Z"></path></svg>
+        <svg class="ic icon-sun" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="10" cy="10" r="3.4"></circle><path d="M10 1.5v2.2M10 16.3v2.2M1.5 10h2.2M16.3 10h2.2M4.1 4.1l1.6 1.6M14.3 14.3l1.6 1.6M15.9 4.1l-1.6 1.6M5.7 14.3l-1.6 1.6"></path></svg>
+      </button>
     </header>
 
-    <section class="workspace" aria-label="Face blur workspace">
-      <aside class="controls">
-        <div aria-labelledby="live-source-heading">
-          <h2 id="live-source-heading">Start a preview</h2>
-          <p class="hint">Select what you want to anonymize. Audio is never captured.</p>
-          <div class="source-actions">
-            <button id="start-camera" type="button">Use camera</button>
-            <button id="start-screen" type="button">Share screen</button>
-            <button id="stop-source" class="secondary" type="button" disabled>Stop source</button>
+    <main class="stage-col">
+      <section class="gate" aria-label="Video preview">
+        <div id="placeholder" class="placeholder">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
+            <rect x="1.5" y="3.5" width="17" height="13" rx="1"></rect>
+            <path d="M1.5 8.5h17M1.5 11.5h17M6.5 3.5v13M13.5 3.5v13"></path>
+          </svg>
+          <strong>No video source</strong>
+          Select a camera or share a screen. Your browser will ask permission first, and video never leaves this machine.
+        </div>
+
+        <div id="preview-grid" class="preview-grid">
+          <div id="source-preview" class="preview">
+            <p class="preview-label">Original</p>
+            <video id="source-video" class="media-frame" autoplay playsinline muted></video>
+          </div>
+          <div id="result-preview" class="preview">
+            <p class="preview-label">Blurred output</p>
+            <canvas id="result-canvas" class="media-frame" role="img" aria-label="Anonymized result"></canvas>
           </div>
         </div>
 
-        <details>
-          <summary>Preview settings</summary>
-          <div class="detail-body">
-            <div>
-              <label for="live-resolution">Detection detail</label>
-              <select id="live-resolution">
-                <option value="480">Fast · 480 px</option>
-                <option value="640" selected>Balanced · 640 px</option>
-                <option value="960">Detailed · 960 px</option>
-              </select>
-              <p class="hint">This changes only the AI input. Output stays at source resolution; higher detail may detect smaller faces but runs more slowly.</p>
-            </div>
+        <div class="gate-marks" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
 
-            <div class="control">
-              <label for="blur-strength">Blur strength</label>
-              <input id="blur-strength" name="blur_strength" type="range" min="3" max="99" step="2" value="45">
-              <div class="value-row"><span>Subtle</span><output id="blur-value">45</output><span>Strong</span></div>
-            </div>
+        <!-- Two source buffers alternate rather than one being copied into the
+             other. The exported original still pairs exactly with the blurred
+             output, without a full-resolution copy on every frame. -->
+        <canvas id="source-frame-a" class="scratch" aria-hidden="true"></canvas>
+        <canvas id="source-frame-b" class="scratch" aria-hidden="true"></canvas>
+        <canvas id="capture-canvas" class="scratch" aria-hidden="true"></canvas>
+        <canvas id="region-canvas" class="scratch" aria-hidden="true"></canvas>
+      </section>
 
-            <div class="control">
-              <label for="padding-ratio">Face coverage</label>
-              <input id="padding-ratio" name="padding_ratio" type="range" min="0" max="0.5" step="0.05" value="0.15">
-              <div class="value-row"><span>Tight</span><output id="padding-value">15%</output><span>Wide</span></div>
-            </div>
-          </div>
-        </details>
+      <div class="gate-bar" role="group" aria-labelledby="check-lbl">
+        <span class="lbl" id="check-lbl">Verify output</span>
+        <div class="gate-bar-row">
+          <button id="show-original" class="hold" type="button" aria-pressed="false" aria-label="Hold to show the original, unblurred video" disabled>
+            <svg class="ic" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M1.5 10s3.2-5 8.5-5 8.5 5 8.5 5-3.2 5-8.5 5-8.5-5-8.5-5Z"></path><circle cx="10" cy="10" r="2.2"></circle></svg>
+            Hold to show original
+          </button>
+          <button id="show-anonymized" type="button" aria-pressed="true" aria-label="Resume blurring">
+            <svg class="ic" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="1.5" y="3.5" width="17" height="13" rx="1"></rect><path d="M5 16.5V8.5h10v8" fill="currentColor" stroke="none"></path></svg>
+            Resume blur
+          </button>
+        </div>
+      </div>
 
-        <details>
-          <summary id="metrics-heading">Performance log</summary>
-          <div class="detail-body" aria-labelledby="metrics-heading">
-            <p class="hint">Metrics stay in browser memory and can be exported as JSON for analysis.</p>
-            <dl class="metrics-grid">
-              <div class="metric"><dt>Window</dt><dd id="metric-window">Waiting</dd></div>
-              <div class="metric"><dt>Frames</dt><dd id="metric-frames">0</dd></div>
-              <div class="metric"><dt>Throughput</dt><dd id="metric-fps">--</dd></div>
-              <div class="metric"><dt>P95 pipeline</dt><dd id="metric-p95">--</dd></div>
-              <div class="metric"><dt>Below 30 FPS</dt><dd id="metric-lag">--</dd></div>
-              <div class="metric"><dt>P95 detect/server</dt><dd id="metric-server">--</dd></div>
-              <div class="metric"><dt>P95 capture/render</dt><dd id="metric-browser">--</dd></div>
-              <div class="metric"><dt>Hidden samples</dt><dd id="metric-hidden">--</dd></div>
-            </dl>
-            <div class="metrics-actions">
-              <button id="export-metrics" class="secondary" type="button" disabled>Export metrics</button>
-              <button id="reset-metrics" class="secondary" type="button" disabled>Reset log</button>
-            </div>
-          </div>
-        </details>
-
-        <p class="privacy">Camera and screen permissions are controlled by your browser. Process only sources you are authorized to use.</p>
-      </aside>
-
-      <div class="result">
-        <div class="result-header">
-          <p class="result-title">Live preview</p>
-          <div class="result-tools">
-            <div class="view-switch" role="group" aria-label="Preview view">
-              <button id="show-original" type="button" aria-pressed="false">Original</button>
-              <button id="show-anonymized" type="button" aria-pressed="true">Anonymized</button>
-            </div>
-            <div class="export-actions" role="group" aria-label="Export current frame">
-              <button id="export-original" class="secondary" type="button" disabled>Export original</button>
-              <button id="export-anonymized" class="secondary" type="button" disabled>Export blurred</button>
-            </div>
-            <span class="privacy-state">Processed in memory</span>
+      <div class="controls">
+        <div class="cell cell-source">
+          <span class="lbl" id="source-lbl">Video source</span>
+          <div class="row" role="group" aria-labelledby="source-lbl">
+            <button id="start-camera" type="button" aria-label="Start camera">
+              <svg class="ic" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="1.5" y="5.5" width="17" height="11" rx="1.5"></rect><path d="M7 5.5l1.2-2h3.6l1.2 2"></path><circle cx="10" cy="11" r="3"></circle></svg>
+              Camera
+            </button>
+            <button id="start-screen" type="button" aria-label="Start screen sharing">
+              <svg class="ic" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="1.5" y="3.5" width="17" height="11" rx="1.5"></rect><path d="M7 17.5h6M10 14.5v3"></path></svg>
+              Screen
+            </button>
+            <button id="stop-source" type="button" aria-label="Stop video source" disabled>
+              <svg class="ic" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="5.5" y="5.5" width="9" height="9" rx="1"></rect></svg>
+              Stop
+            </button>
           </div>
         </div>
-        <p id="status" class="status" role="status" aria-live="polite">Choose a source to begin.</p>
-        <div class="stage">
-          <div id="placeholder" class="placeholder">
-            <div class="placeholder-icon" aria-hidden="true">PB</div>
-            <strong>Your anonymized preview appears here</strong>
-            Start with your camera or share a screen. Your browser will ask for permission first.
+
+        <div class="cell cell-detail">
+          <label class="lbl" for="live-resolution">Detection detail</label>
+          <select id="live-resolution">
+            <option value="480">Fast &middot; 480 px</option>
+            <option value="640" selected>Balanced &middot; 640 px</option>
+            <option value="960">Detailed &middot; 960 px</option>
+          </select>
+        </div>
+
+        <div class="cell cell-method">
+          <label class="lbl" for="anonymization-method">Method</label>
+          <select id="anonymization-method">
+            <option value="gaussian" selected>Gaussian blur</option>
+            <option value="pixelate">Pixelate</option>
+            <option value="solid">Solid fill</option>
+          </select>
+          <p class="hint" id="method-note">Reversible &mdash; blurred pixels stay correlated with the face.</p>
+        </div>
+
+        <div class="cell cell-density">
+          <span class="lbl" id="strength-lbl">Blur strength</span>
+
+          <div class="opt" data-method="gaussian">
+            <input id="blur-strength" name="blur_strength" type="range" min="3" max="99" step="2" value="45" aria-labelledby="strength-lbl">
+            <div class="scale"><span>Light</span><output id="blur-value" for="blur-strength">45</output><span>Strong</span></div>
           </div>
-          <div id="preview-grid" class="preview-grid">
-            <div id="source-preview" class="preview">
-              <p class="preview-label">Original</p>
-              <video id="source-video" class="media-frame" autoplay playsinline muted></video>
-            </div>
-            <div id="result-preview" class="preview">
-              <p class="preview-label">Anonymized</p>
-              <canvas id="result-canvas" class="media-frame" role="img" aria-label="Anonymized result"></canvas>
-            </div>
+
+          <div class="opt" data-method="pixelate" hidden>
+            <input id="pixel-strength" type="range" min="1" max="10" step="1" value="8" aria-labelledby="strength-lbl">
+            <div class="scale"><span>Light</span><output id="pixel-value" for="pixel-strength">12 blocks</output><span>Strong</span></div>
           </div>
-          <canvas id="original-frame-canvas" aria-hidden="true"></canvas>
-          <canvas id="source-frame-canvas" aria-hidden="true"></canvas>
-          <canvas id="capture-canvas" aria-hidden="true"></canvas>
+
+          <div class="opt" data-method="solid" hidden>
+            <input id="fill-color" type="color" value="#000000" aria-labelledby="strength-lbl">
+            <div class="scale"><span>Fill colour</span><output id="fill-value" for="fill-color">#000000</output></div>
+          </div>
+        </div>
+
+        <div class="cell cell-spread">
+          <label class="lbl" for="padding-ratio">Face coverage</label>
+          <input id="padding-ratio" name="padding_ratio" type="range" min="0" max="0.5" step="0.05" value="0.15">
+          <div class="scale"><span>Tight</span><output id="padding-value" for="padding-ratio">15%</output><span>Wide</span></div>
+        </div>
+
+        <div class="cell cell-guard">
+          <span class="lbl" id="guard-lbl">Whitelist</span>
+          <div class="row-inline">
+            <input id="whitelist-enabled" type="checkbox" aria-labelledby="guard-lbl">
+            <label for="whitelist-enabled">Keep enrolled faces visible</label>
+          </div>
+          <p class="hint">Off by default: every face is blurred. Enrol people on the <strong>Whitelist</strong> tab.</p>
+        </div>
+
+        <div class="cell cell-export">
+          <span class="lbl" id="export-lbl">Save frame</span>
+          <div class="row" role="group" aria-labelledby="export-lbl">
+            <button id="export-original" type="button" aria-label="Save the original frame" disabled>
+              <svg class="ic" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M10 2.5v9m0 0 3.2-3.2M10 11.5 6.8 8.3M2.5 13.5v3a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-3"></path></svg>
+              Original
+            </button>
+            <button id="export-anonymized" type="button" aria-label="Save the blurred frame" disabled>
+              <svg class="ic" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M10 2.5v9m0 0 3.2-3.2M10 11.5 6.8 8.3M2.5 13.5v3a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-3"></path></svg>
+              Blurred
+            </button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <aside class="dope" aria-label="Performance metrics">
+      <h2>Performance</h2>
+      <dl class="sheet">
+        <div class="line spine"><dt>Frames</dt><dd id="metric-frames">0</dd></div>
+        <div class="line"><dt>Sample window</dt><dd id="metric-window">Waiting</dd></div>
+        <div class="line"><dt>Average rate</dt><dd id="metric-fps">--</dd></div>
+        <div class="line"><dt>P95 pipeline</dt><dd id="metric-p95">--</dd></div>
+        <div class="line"><dt>Below 30 FPS</dt><dd id="metric-lag">--</dd></div>
+        <div class="line"><dt>P95 detect / server</dt><dd id="metric-server">--</dd></div>
+        <div class="line"><dt>P95 capture / render</dt><dd id="metric-browser">--</dd></div>
+        <div class="line"><dt>Recorded while hidden</dt><dd id="metric-hidden">--</dd></div>
+      </dl>
+      <div class="dope-actions">
+        <button id="export-metrics" type="button" disabled>
+          <svg class="ic" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M10 2.5v9m0 0 3.2-3.2M10 11.5 6.8 8.3M2.5 13.5v3a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-3"></path></svg>
+          Export metrics
+        </button>
+        <button id="reset-metrics" type="button" disabled>
+          <svg class="ic" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M16.5 10a6.5 6.5 0 1 1-1.9-4.6"></path><path d="M17 2.5v4h-4"></path></svg>
+          Reset metrics
+        </button>
+      </div>
+      <p class="note">Metrics stay in browser memory. Exports carry timing, dimensions, and face counts only &mdash; no frames, images, URLs, titles, or identity data.</p>
+      <p class="note">Frames are processed in memory and are not intentionally retained. Audio is never captured. This page does not replace your camera output in other applications. Every detected face is blurred unless <strong>Keep enrolled faces visible</strong> is on and the face matches someone on the Whitelist tab.</p>
+    </aside>
+
+    <p id="status" class="status" role="status" aria-live="polite">Select a video source to begin.</p>
+
+    <section id="view-video" class="view-video" role="tabpanel" aria-labelledby="tab-video">
+      <div class="vid-wrap">
+        <h2>Blur a video file</h2>
+        <p class="lede">Upload a recorded clip and every detected face is blurred frame by frame, then exported as a new video. Processing runs in memory; the upload is never intentionally kept, and audio is not decoded, so the export is silent.</p>
+
+        <div class="vid-field">
+          <label for="vid-file">Video file</label>
+          <input id="vid-file" type="file" accept="video/mp4,video/quicktime,video/x-msvideo,video/x-matroska,video/webm,.mp4,.mov,.m4v,.avi,.mkv,.webm,.mpeg,.mpg,.wmv,.flv">
+          <p class="vid-note">Supported inputs: MP4, MOV, M4V, AVI, MKV, WEBM, MPEG, WMV, FLV.</p>
+        </div>
+
+        <div class="vid-row">
+          <div class="vid-field">
+            <label for="vid-method">Method</label>
+            <select id="vid-method">
+              <option value="gaussian" selected>Gaussian blur</option>
+              <option value="pixelate">Pixelate</option>
+              <option value="solid">Solid fill</option>
+            </select>
+          </div>
+          <div class="vid-field">
+            <label for="vid-format">Export format</label>
+            <select id="vid-format">
+              <option value="mp4" selected>MP4 &middot; .mp4</option>
+              <option value="mkv">Matroska &middot; .mkv</option>
+              <option value="mov">QuickTime &middot; .mov</option>
+              <option value="avi">AVI &middot; .avi</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="vid-row">
+          <div class="vid-field" data-vid-opt="gaussian">
+            <label for="vid-strength">Blur strength</label>
+            <input id="vid-strength" type="range" min="3" max="99" step="2" value="45">
+          </div>
+          <div class="vid-field" data-vid-opt="pixelate" hidden>
+            <label for="vid-pixels">Pixel blocks</label>
+            <input id="vid-pixels" type="range" min="1" max="10" step="1" value="8">
+          </div>
+          <div class="vid-field" data-vid-opt="solid" hidden>
+            <label for="vid-fill">Fill colour</label>
+            <input id="vid-fill" type="color" value="#000000">
+          </div>
+          <div class="vid-field">
+            <label for="vid-padding">Face coverage</label>
+            <input id="vid-padding" type="range" min="0" max="0.5" step="0.05" value="0.15">
+          </div>
+        </div>
+
+        <div class="vid-field">
+          <label class="row-inline"><input id="vid-whitelist" type="checkbox"> Keep enrolled faces visible</label>
+        </div>
+
+        <button id="vid-run" class="vid-primary" type="button" disabled>Blur and export</button>
+        <progress id="vid-progress" class="vid-progress" hidden></progress>
+        <p id="vid-status" class="vid-status" role="status" aria-live="polite"></p>
+        <a id="vid-download" class="vid-download" hidden download>Download blurred video</a>
+        <p class="vid-note">Large clips take time: each frame is detected and blurred on the CPU. Keep this tab open until the export is ready.</p>
+      </div>
+    </section>
+
+    <section id="view-stream" class="view-stream" role="tabpanel" aria-labelledby="tab-stream">
+      <div class="st-wrap">
+        <h2>Stream to OBS Studio</h2>
+        <p class="lede">Publish an anonymized camera or screen as a system virtual camera. In OBS Studio add <strong>Sources &rsaquo; Video Capture Device</strong> and pick the virtual camera below, then start your stream in OBS as usual. ProjectBlur never sees your stream URL or stream key.</p>
+
+        <div class="st-row">
+          <div class="wl-field">
+            <label for="st-source">Source</label>
+            <select id="st-source">
+              <option value="screen" selected>Screen</option>
+              <option value="camera">Camera</option>
+            </select>
+          </div>
+          <div class="wl-field" id="st-monitor-field">
+            <label for="st-monitor">Monitor (0 = all)</label>
+            <input id="st-monitor" type="number" min="0" max="8" step="1" value="1">
+          </div>
+          <div class="wl-field" id="st-device-field" hidden>
+            <label for="st-device">Camera index</label>
+            <input id="st-device" type="number" min="0" max="8" step="1" value="0">
+          </div>
+          <div class="wl-field">
+            <label for="st-size">Output size</label>
+            <select id="st-size">
+              <option value="1280x720" selected>1280 &times; 720</option>
+              <option value="1920x1080">1920 &times; 1080</option>
+            </select>
+          </div>
+          <div class="wl-field">
+            <label for="st-fps">Target FPS</label>
+            <input id="st-fps" type="number" min="1" max="60" step="1" value="30">
+          </div>
+          <div class="wl-field">
+            <label for="st-method">Anonymization</label>
+            <select id="st-method">
+              <option value="gaussian" selected>Gaussian blur</option>
+              <option value="pixelate">Pixelate</option>
+              <option value="solid">Solid fill</option>
+            </select>
+          </div>
+          <div class="wl-field" data-st-opt="gaussian">
+            <label for="st-strength">Blur strength</label>
+            <input id="st-strength" type="number" min="3" max="99" step="2" value="45">
+          </div>
+          <div class="wl-field" data-st-opt="pixelate" hidden>
+            <label for="st-pixels">Pixel blocks</label>
+            <input id="st-pixels" type="number" min="2" max="64" step="1" value="12">
+          </div>
+          <div class="wl-field" data-st-opt="solid" hidden>
+            <label for="st-fill">Fill colour</label>
+            <input id="st-fill" type="color" value="#000000">
+          </div>
+          <div class="wl-field">
+            <label for="st-padding">Region padding</label>
+            <input id="st-padding" type="number" min="0" max="0.5" step="0.05" value="0.15">
+          </div>
+        </div>
+
+        <div class="wl-field">
+          <label class="row-inline" for="st-whitelist">
+            <input id="st-whitelist" type="checkbox">
+            <span>Keep enrolled faces visible</span>
+          </label>
+          <p class="wl-hint">Off by default: every detected face is anonymized. Enrol people on the <strong>Whitelist</strong> tab first.</p>
+        </div>
+
+        <button id="st-toggle" class="wl-primary" type="button">Start virtual camera</button>
+        <p id="st-status" class="wl-status" role="status" aria-live="polite"></p>
+
+        <dl class="st-stats" id="st-stats" hidden>
+          <div><dt>Device</dt><dd id="st-stat-device">--</dd></div>
+          <div><dt>Source</dt><dd id="st-stat-source">--</dd></div>
+          <div><dt>Frames published</dt><dd id="st-stat-frames">--</dd></div>
+          <div><dt>Faces anonymized</dt><dd id="st-stat-faces">--</dd></div>
+          <div><dt>P95 processing</dt><dd id="st-stat-p95">--</dd></div>
+          <div><dt>Repeated frames</dt><dd id="st-stat-repeat">--</dd></div>
+        </dl>
+
+        <p class="wl-hint">A virtual-camera driver must already be installed: on Windows that is the one OBS Studio 26 or newer installs. Frames are anonymized inside ProjectBlur before they reach the virtual camera, and a detection failure publishes black rather than an unprocessed frame. Detection accuracy on real faces is not yet measured, so do not treat this as a validated privacy guarantee.</p>
+      </div>
+    </section>
+
+    <section id="view-whitelist" class="view-whitelist" role="tabpanel" aria-labelledby="tab-whitelist">
+      <div class="wl-wrap">
+        <div class="wl-panel">
+          <h2>Enrol a face</h2>
+          <p class="lede">Import a clear photo of one person. Only the face embedding is kept &mdash; the photo is never stored, returned, or logged.</p>
+
+          <div class="wl-field">
+            <label for="wl-name">Name</label>
+            <input id="wl-name" type="text" maxlength="64" autocomplete="off" placeholder="Who is this?">
+            <p class="wl-hint">Use the exact same name to add another photo of a person already enrolled.</p>
+          </div>
+          <div class="wl-field">
+            <label for="wl-note">Note (optional)</label>
+            <input id="wl-note" type="text" maxlength="200" autocomplete="off" placeholder="Role or team">
+          </div>
+          <div class="wl-field">
+            <label for="wl-consent">Consent recorded (optional)</label>
+            <input id="wl-consent" type="date">
+          </div>
+          <div class="wl-field">
+            <label for="wl-image">Reference photo (exactly one face)</label>
+            <input id="wl-image" type="file" accept="image/jpeg,image/png,image/webp">
+          </div>
+          <button id="wl-add" class="wl-primary" type="button" disabled>Import from file</button>
+          <p id="wl-status" class="wl-status" role="status" aria-live="polite"></p>
+          <p class="wl-hint">Cover several angles and lighting conditions: a person enrolled from one frontal photo may still be blurred when they turn their head. Matching accuracy and the similarity threshold are not yet measured on real faces.</p>
+        </div>
+
+        <div class="wl-people">
+          <h2>Enrolled people</h2>
+          <table class="people-table">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th class="num">Photos</th>
+                <th>Note</th>
+                <th class="num">Visible</th>
+                <th class="num">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="wl-people-body">
+              <tr><td colspan="5" class="people-empty">No one is enrolled yet. Everyone in view is anonymized.</td></tr>
+            </tbody>
+          </table>
         </div>
       </div>
     </section>
-    <p class="page-note">Prototype frames are processed in memory and are not intentionally retained. Metrics exports contain timing, dimensions, and face counts only—no frames, images, URLs, titles, or identity data. This page does not replace your camera output in other applications.</p>
-  </main>
+
+  </div>
 
   <script>
     const cameraButton = document.querySelector('#start-camera');
@@ -248,12 +1350,14 @@
     const exportOriginalButton = document.querySelector('#export-original');
     const exportAnonymizedButton = document.querySelector('#export-anonymized');
     const placeholder = document.querySelector('#placeholder');
-    const originalFrameCanvas = document.querySelector('#original-frame-canvas');
-    const sourceFrameCanvas = document.querySelector('#source-frame-canvas');
+    const sourceFrameCanvasA = document.querySelector('#source-frame-a');
+    const sourceFrameCanvasB = document.querySelector('#source-frame-b');
     const captureCanvas = document.querySelector('#capture-canvas');
+    const regionCanvas = document.querySelector('#region-canvas');
     const blurInput = document.querySelector('#blur-strength');
     const paddingInput = document.querySelector('#padding-ratio');
     const resolutionInput = document.querySelector('#live-resolution');
+    const whitelistEnabledInput = document.querySelector('#whitelist-enabled');
     const exportMetricsButton = document.querySelector('#export-metrics');
     const resetMetricsButton = document.querySelector('#reset-metrics');
     const metricWindow = document.querySelector('#metric-window');
@@ -264,6 +1368,62 @@
     const metricServer = document.querySelector('#metric-server');
     const metricBrowser = document.querySelector('#metric-browser');
     const metricHidden = document.querySelector('#metric-hidden');
+    const stateHeadline = document.querySelector('#state-headline');
+    const faceCount = document.querySelector('#face-count');
+    const sourceName = document.querySelector('#source-name');
+    const liveRate = document.querySelector('#live-rate');
+    const methodInput = document.querySelector('#anonymization-method');
+    const methodNote = document.querySelector('#method-note');
+    const strengthLabel = document.querySelector('#strength-lbl');
+    const pixelInput = document.querySelector('#pixel-strength');
+    const fillColorInput = document.querySelector('#fill-color');
+
+    // Theme toggle. The head script already resolved the initial palette from a
+    // saved choice or the OS preference; here we only flip and persist it.
+    const themeToggle = document.querySelector('#theme-toggle');
+    function refreshThemeToggle() {
+      const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+      themeToggle.setAttribute('aria-pressed', String(isLight));
+      themeToggle.setAttribute('aria-label', isLight ? 'Switch to dark mode' : 'Switch to light mode');
+    }
+    themeToggle.addEventListener('click', () => {
+      const next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', next);
+      try { localStorage.setItem('projectblur-theme', next); } catch (e) { /* storage may be blocked */ }
+      refreshThemeToggle();
+    });
+    refreshThemeToggle();
+
+    const SOURCE_LABELS = { camera: 'Camera', screen: 'Shared screen' };
+
+    // Reversibility is the reason to offer a choice at all, so each method
+    // states plainly whether the covered pixels can be recovered.
+    const METHODS = {
+      gaussian: {
+        label: 'Blur strength',
+        note: 'Reversible — blurred pixels stay correlated with the face.',
+      },
+      pixelate: {
+        label: 'Pixel strength',
+        note: 'Reversible — block averages still leak detail.',
+      },
+      solid: {
+        label: 'Fill colour',
+        note: 'Irreversible — covered pixels are discarded.',
+      },
+    };
+
+    const MIN_PIXEL_BLOCKS = 1;
+
+    // The slider reads left-to-right as weak-to-strong, like blur strength.
+    // Pixelation strength is the inverse of the block count.
+    function pixelBlocksFromStrength(strength) {
+      return Math.max(MIN_PIXEL_BLOCKS, Math.round(52 - strength * 5));
+    }
+
+    function activeMethod() {
+      return METHODS[methodInput.value] ? methodInput.value : 'gaussian';
+    }
 
     let activeStream = null;
     let captureToken = 0;
@@ -273,6 +1433,11 @@
     let activeMetricsSession = null;
     let metricsSessions = [];
 
+    // The buffer the next capture writes into, and the buffer whose contents the
+    // current blurred output was derived from. They swap once a frame finishes.
+    let captureBuffer = sourceFrameCanvasA;
+    let pairedOriginalBuffer = null;
+
     const METRICS_SCHEMA_VERSION = 3;
     const MAX_METRIC_SAMPLES = 50000;
     const ROLLING_METRIC_SAMPLES = 300;
@@ -280,7 +1445,58 @@
     const WARMUP_SAMPLE_COUNT = 30;
     const CAPTURE_STALL_THRESHOLD_MS = 50;
 
+    // An unconstrained getDisplayMedia track runs at the desktop's native size,
+    // so a 4K monitor pushed ~27x the pixels of a default webcam frame through
+    // every per-frame canvas operation below. Capping the track is the single
+    // largest win for shared-screen frame rate.
+    const MAX_SCREEN_CAPTURE_WIDTH = 1920;
+    const MAX_SCREEN_CAPTURE_HEIGHT = 1080;
+    const MAX_CAPTURE_FPS = 30;
+
+    // Status text and the frame-rate readout are for a human reading the page,
+    // not a measurement surface. Writing them every frame forced a style
+    // recalculation per iteration; the recorded metrics stay per-frame.
+    const READOUT_UPDATE_INTERVAL_FRAMES = 10;
+
+    // Assigning canvas.width or canvas.height discards the backing store and
+    // requests a fresh allocation even when the value is unchanged. At
+    // shared-desktop sizes that churned tens of megabytes per frame.
+    // Callers must set filter/imageSmoothing explicitly, because skipping the
+    // resize also skips the context-state reset that the resize used to give.
+    function sizeCanvas(canvas, width, height) {
+      if (canvas.width !== width) canvas.width = width;
+      if (canvas.height !== height) canvas.height = height;
+      return canvas;
+    }
+
+    // Region scratch space only ever grows, so a run settles on one allocation
+    // instead of reallocating per detected face.
+    function growCanvas(canvas, width, height) {
+      if (canvas.width < width) canvas.width = width;
+      if (canvas.height < height) canvas.height = height;
+      return canvas;
+    }
+
     blurInput.addEventListener('input', () => document.querySelector('#blur-value').value = blurInput.value);
+    pixelInput.addEventListener('input', updatePixelReadout);
+    fillColorInput.addEventListener('input', () => {
+      document.querySelector('#fill-value').value = fillColorInput.value.toUpperCase();
+    });
+    methodInput.addEventListener('change', applyMethod);
+
+    function updatePixelReadout() {
+      const blocks = pixelBlocksFromStrength(Number(pixelInput.value));
+      document.querySelector('#pixel-value').value = `${blocks} blocks`;
+    }
+
+    function applyMethod() {
+      const method = activeMethod();
+      strengthLabel.textContent = METHODS[method].label;
+      methodNote.textContent = METHODS[method].note;
+      document.querySelectorAll('.opt').forEach((group) => {
+        group.hidden = group.dataset.method !== method;
+      });
+    }
     paddingInput.addEventListener('input', () => document.querySelector('#padding-value').value = `${Math.round(Number(paddingInput.value) * 100)}%`);
 
     function setStatus(message, isError = false) {
@@ -296,6 +1512,25 @@
       placeholder.style.display = showOriginal || showAnonymized ? 'none' : '';
       showOriginalButton.setAttribute('aria-pressed', String(activePreviewMode === 'original'));
       showAnonymizedButton.setAttribute('aria-pressed', String(activePreviewMode === 'anonymized'));
+      renderGateState(showOriginal);
+    }
+
+    // The head carries the one question the operator keeps asking mid-broadcast.
+    function renderGateState(revealing) {
+      document.body.classList.toggle('gate-open', revealing);
+      showOriginalButton.disabled = !activeStream;
+      if (!activeStream) {
+        stateHeadline.textContent = 'No source';
+      } else if (revealing) {
+        stateHeadline.textContent = 'Original visible';
+      } else {
+        stateHeadline.textContent = 'Blurring active';
+      }
+    }
+
+    function setLiveReadout(faces, fps) {
+      faceCount.textContent = faces === null ? '--' : String(faces);
+      liveRate.textContent = fps === null ? '--' : `${fps.toFixed(1)} FPS`;
     }
 
     function setPreviewMode(mode) {
@@ -305,8 +1540,9 @@
 
     function renderAnonymizedFrame(payload) {
       const startedAt = performance.now();
-      const sourceWidth = sourceFrameCanvas.width;
-      const sourceHeight = sourceFrameCanvas.height;
+      const sourceBuffer = captureBuffer;
+      const sourceWidth = sourceBuffer.width;
+      const sourceHeight = sourceBuffer.height;
       if (!sourceWidth || !sourceHeight || !payload.width || !payload.height) {
         throw new Error('Unable to render this frame at source resolution.');
       }
@@ -314,25 +1550,35 @@
       const scaleX = sourceWidth / payload.width;
       const scaleY = sourceHeight / payload.height;
       const paddingRatio = Number(paddingInput.value);
+      const method = activeMethod();
       const blurRadius = Math.max(
         2,
         (Number(blurInput.value) / 3) * Math.max(scaleX, scaleY),
       );
-      const sourceContext = sourceFrameCanvas.getContext('2d');
-      const filterContext = captureCanvas.getContext('2d');
-      if (!sourceContext || !filterContext || !('filter' in filterContext)) {
+      const pixelBlocks = pixelBlocksFromStrength(Number(pixelInput.value));
+      const fillColour = fillColorInput.value;
+      const regionContext = regionCanvas.getContext('2d');
+      if (!regionContext || !('filter' in regionContext)) {
         throw new Error('This browser cannot apply the required privacy blur.');
       }
 
-      originalFrameCanvas.width = sourceWidth;
-      originalFrameCanvas.height = sourceHeight;
-      const originalContext = originalFrameCanvas.getContext('2d');
-      if (!originalContext) {
-        throw new Error('This browser cannot preserve the original frame for export.');
+      // Anonymization now lands on the output canvas and samples from the
+      // untouched source buffer. The source buffer therefore stays pristine and
+      // doubles as the exported original, removing a full-resolution copy.
+      sizeCanvas(resultCanvas, sourceWidth, sourceHeight);
+      const resultContext = resultCanvas.getContext('2d');
+      if (!resultContext) {
+        throw new Error('This browser cannot render the anonymized frame.');
       }
-      originalContext.drawImage(sourceFrameCanvas, 0, 0, sourceWidth, sourceHeight);
+      resultContext.filter = 'none';
+      resultContext.imageSmoothingEnabled = true;
+      resultContext.drawImage(sourceBuffer, 0, 0, sourceWidth, sourceHeight);
 
       for (const bbox of payload.boxes || []) {
+        // A whitelist match clears the box for visibility; leave those pixels
+        // untouched. Every other box, including any the server could not
+        // evaluate, is still anonymized.
+        if (bbox.authorized) continue;
         const x1 = bbox.x1 * scaleX;
         const y1 = bbox.y1 * scaleY;
         const x2 = bbox.x2 * scaleX;
@@ -348,6 +1594,60 @@
         const bottom = Math.min(sourceHeight, Math.ceil(y2 + padding));
         if (left >= right || top >= bottom) continue;
 
+        const regionWidth = right - left;
+        const regionHeight = bottom - top;
+
+        // Solid fill overwrites the region, so nothing of the face survives.
+        if (method === 'solid') {
+          resultContext.save();
+          resultContext.filter = 'none';
+          resultContext.fillStyle = fillColour;
+          resultContext.fillRect(left, top, regionWidth, regionHeight);
+          resultContext.restore();
+          continue;
+        }
+
+        // Pixelate averages the region down, then back up with smoothing off
+        // so the blocks stay hard-edged instead of turning into a soft blur.
+        if (method === 'pixelate') {
+          const columns = Math.max(1, Math.min(pixelBlocks, regionWidth));
+          const rows = Math.max(1, Math.min(pixelBlocks, regionHeight));
+          growCanvas(regionCanvas, columns, rows);
+          regionContext.filter = 'none';
+          regionContext.imageSmoothingEnabled = true;
+          // Without this a large single-step downscale point-samples instead of
+          // averaging, so the mosaic keeps stray source detail.
+          regionContext.imageSmoothingQuality = 'high';
+          regionContext.clearRect(0, 0, columns, rows);
+          regionContext.drawImage(
+            sourceBuffer,
+            left,
+            top,
+            regionWidth,
+            regionHeight,
+            0,
+            0,
+            columns,
+            rows,
+          );
+          resultContext.save();
+          resultContext.filter = 'none';
+          resultContext.imageSmoothingEnabled = false;
+          resultContext.drawImage(
+            regionCanvas,
+            0,
+            0,
+            columns,
+            rows,
+            left,
+            top,
+            regionWidth,
+            regionHeight,
+          );
+          resultContext.restore();
+          continue;
+        }
+
         const filterMargin = Math.ceil(blurRadius * 3);
         const sampleLeft = Math.max(0, left - filterMargin);
         const sampleTop = Math.max(0, top - filterMargin);
@@ -356,12 +1656,15 @@
         const sampleWidth = sampleRight - sampleLeft;
         const sampleHeight = sampleBottom - sampleTop;
 
-        captureCanvas.width = sampleWidth;
-        captureCanvas.height = sampleHeight;
-        const scratchContext = captureCanvas.getContext('2d');
-        scratchContext.filter = `blur(${blurRadius}px)`;
-        scratchContext.drawImage(
-          sourceFrameCanvas,
+        growCanvas(regionCanvas, sampleWidth, sampleHeight);
+        // A blurred draw leaves semi-transparent edges that would composite over
+        // whatever the previous face left behind, so the reused scratch area has
+        // to be cleared before each region.
+        regionContext.filter = 'none';
+        regionContext.clearRect(0, 0, sampleWidth, sampleHeight);
+        regionContext.filter = `blur(${blurRadius}px)`;
+        regionContext.drawImage(
+          sourceBuffer,
           sampleLeft,
           sampleTop,
           sampleWidth,
@@ -371,8 +1674,12 @@
           sampleWidth,
           sampleHeight,
         );
-        sourceContext.drawImage(
-          captureCanvas,
+        regionContext.filter = 'none';
+        resultContext.save();
+        resultContext.filter = 'none';
+        resultContext.imageSmoothingEnabled = true;
+        resultContext.drawImage(
+          regionCanvas,
           left - sampleLeft,
           top - sampleTop,
           right - left,
@@ -382,16 +1689,23 @@
           right - left,
           bottom - top,
         );
+        resultContext.restore();
       }
 
-      resultCanvas.width = sourceWidth;
-      resultCanvas.height = sourceHeight;
-      const resultContext = resultCanvas.getContext('2d');
-      resultContext.drawImage(sourceFrameCanvas, 0, 0, sourceWidth, sourceHeight);
-      hasRenderedResult = true;
-      exportOriginalButton.disabled = false;
-      exportAnonymizedButton.disabled = false;
-      applyPreviewMode();
+      // The buffer this frame was built from becomes the exported original, and
+      // the next capture writes into the other one. Swapping keeps the exported
+      // pair matched without copying a full-resolution frame per tick.
+      pairedOriginalBuffer = sourceBuffer;
+      captureBuffer = sourceBuffer === sourceFrameCanvasA
+        ? sourceFrameCanvasB
+        : sourceFrameCanvasA;
+
+      if (!hasRenderedResult) {
+        hasRenderedResult = true;
+        exportOriginalButton.disabled = false;
+        exportAnonymizedButton.disabled = false;
+        applyPreviewMode();
+      }
       return performance.now() - startedAt;
     }
 
@@ -399,6 +1713,8 @@
       const startedAt = performance.now();
       const body = new FormData();
       body.append('image', blob, filename);
+      const whitelistEnabled = whitelistEnabledInput.checked;
+      if (whitelistEnabled) body.append('whitelist_enabled', 'true');
 
       const response = await fetch('/api/detect', { method: 'POST', body });
       if (!response.ok) {
@@ -411,6 +1727,8 @@
       const renderMs = renderAnonymizedFrame(payload);
       return {
         count: Number(payload.faces_detected || 0),
+        authorized: Number(payload.faces_authorized || 0),
+        whitelistStatus: payload.whitelist_status || 'off',
         detectionMs: Number(response.headers.get('X-Detection-Milliseconds') || 0),
         serverMs: Number(response.headers.get('X-Server-Milliseconds') || 0),
         requestMs,
@@ -651,7 +1969,7 @@
     }
 
     function exportCanvas(canvas, variant) {
-      if (!hasRenderedResult || !canvas.width || !canvas.height) return;
+      if (!canvas || !hasRenderedResult || !canvas.width || !canvas.height) return;
       canvas.toBlob((blob) => {
         if (!blob) {
           setStatus(`Unable to export the ${variant} frame.`, true);
@@ -688,11 +2006,14 @@
       activeStream = null;
       sourceVideo.srcObject = null;
       previewGrid.classList.remove('live');
+      activePreviewMode = 'anonymized';
       applyPreviewMode();
+      setLiveReadout(null, null);
+      sourceName.textContent = 'None';
       stopButton.disabled = true;
       cameraButton.disabled = false;
       screenButton.disabled = false;
-      if (announce) setStatus('Live source stopped. Metrics remain available for export.');
+      if (announce) setStatus('Video source stopped. Metrics remain available for export.');
     }
 
     function canvasBlob() {
@@ -706,20 +2027,29 @@
       const sourceHeight = sourceVideo.videoHeight;
       if (!sourceWidth || !sourceHeight) return null;
 
-      sourceFrameCanvas.width = sourceWidth;
-      sourceFrameCanvas.height = sourceHeight;
-      const sourceContext = sourceFrameCanvas.getContext('2d');
+      sizeCanvas(captureBuffer, sourceWidth, sourceHeight);
+      const sourceContext = captureBuffer.getContext('2d');
+      sourceContext.filter = 'none';
+      sourceContext.imageSmoothingEnabled = true;
       sourceContext.drawImage(sourceVideo, 0, 0, sourceWidth, sourceHeight);
 
       const maxCaptureEdge = Number(resolutionInput.value);
       const scale = Math.min(1, maxCaptureEdge / Math.max(sourceWidth, sourceHeight));
-      captureCanvas.width = Math.max(1, Math.round(sourceWidth * scale));
-      captureCanvas.height = Math.max(1, Math.round(sourceHeight * scale));
+      sizeCanvas(
+        captureCanvas,
+        Math.max(1, Math.round(sourceWidth * scale)),
+        Math.max(1, Math.round(sourceHeight * scale)),
+      );
       const captureContext = captureCanvas.getContext('2d');
+      captureContext.filter = 'none';
       captureContext.imageSmoothingEnabled = true;
-      captureContext.imageSmoothingQuality = 'high';
+      // 'high' costs noticeably more than 'medium' on the large downscale a
+      // shared desktop needs. This only feeds the detector, never the output
+      // pixels, but it can still affect whether small or distant faces are
+      // found, so detection recall must be measured before this ships.
+      captureContext.imageSmoothingQuality = 'medium';
       captureContext.drawImage(
-        sourceFrameCanvas,
+        captureBuffer,
         0,
         0,
         captureCanvas.width,
@@ -778,7 +2108,13 @@
             if (addMetricSample(sample, capture)) {
               schedulePresentationObservation(sample);
             }
-            setStatus(`Live preview: frame ${processedFrames}, ${result.count} face${result.count === 1 ? '' : 's'} blurred, ${fps.toFixed(1)} FPS processing pipeline (${result.detectionMs.toFixed(1)} ms detect, ${result.serverMs.toFixed(1)} ms server).`);
+            noteWhitelistStatus(result.whitelistStatus);
+            if (processedFrames === 1 || processedFrames % READOUT_UPDATE_INTERVAL_FRAMES === 0) {
+              const blurred = Math.max(0, Number(result.count) - Number(result.authorized));
+              setLiveReadout(blurred, fps);
+              const visible = result.authorized > 0 ? `, ${result.authorized} kept visible` : '';
+              setStatus(`Frame ${processedFrames} processed. ${blurred} face${blurred === 1 ? '' : 's'} blurred${visible} at ${fps.toFixed(1)} FPS (${result.detectionMs.toFixed(1)} ms detect, ${result.serverMs.toFixed(1)} ms server).`);
+            }
           }
         } catch (error) {
           if (token === captureToken) {
@@ -805,7 +2141,14 @@
       try {
         const stream = kind === 'camera'
           ? await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false })
-          : await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+          : await navigator.mediaDevices.getDisplayMedia({
+              video: {
+                width: { max: MAX_SCREEN_CAPTURE_WIDTH },
+                height: { max: MAX_SCREEN_CAPTURE_HEIGHT },
+                frameRate: { max: MAX_CAPTURE_FPS },
+              },
+              audio: false,
+            });
 
         if (token !== captureToken) {
           stream.getTracks().forEach((track) => track.stop());
@@ -814,6 +2157,14 @@
 
         activeStream = stream;
         processedFrames = 0;
+        // A new source must not leave the previous run's frame exportable: the
+        // capture buffer is about to be overwritten, so the retained original
+        // would no longer pair with the displayed output.
+        hasRenderedResult = false;
+        pairedOriginalBuffer = null;
+        captureBuffer = sourceFrameCanvasA;
+        exportOriginalButton.disabled = true;
+        exportAnonymizedButton.disabled = true;
         sourceVideo.srcObject = stream;
         await sourceVideo.play();
         const detector = await readDetectorMetadata();
@@ -828,6 +2179,7 @@
         }
         beginMetricsSession(kind, detector);
         previewGrid.classList.add('live');
+        sourceName.textContent = SOURCE_LABELS[kind] || 'Loaded';
         applyPreviewMode();
         stopButton.disabled = false;
         cameraButton.disabled = false;
@@ -835,7 +2187,7 @@
         stream.getVideoTracks()[0]?.addEventListener('ended', () => {
           if (token === captureToken) stopSource(true, 'media-track-ended');
         }, { once: true });
-        setStatus(`${kind === 'camera' ? 'Camera' : 'Screen'} active. Processing frames sequentially...`);
+        setStatus(`${SOURCE_LABELS[kind] || 'Source'} started. Processing frames sequentially…`);
         processLiveSource(token);
       } catch (error) {
         if (token === captureToken) {
@@ -850,14 +2202,441 @@
     stopButton.addEventListener('click', () => stopSource(true, 'user-stopped'));
     exportMetricsButton.addEventListener('click', exportMetrics);
     resetMetricsButton.addEventListener('click', resetMetrics);
-    exportOriginalButton.addEventListener('click', () => exportCanvas(originalFrameCanvas, 'original'));
+    exportOriginalButton.addEventListener('click', () => exportCanvas(pairedOriginalBuffer, 'original'));
     exportAnonymizedButton.addEventListener('click', () => exportCanvas(resultCanvas, 'blurred'));
-    showOriginalButton.addEventListener('click', () => setPreviewMode('original'));
-    showAnonymizedButton.addEventListener('click', () => setPreviewMode('anonymized'));
+    // Lifting the matte is hold-to-reveal: it cannot be left switched on
+    // mid-broadcast, and every way of losing the pointer drops it back.
+    function liftMatte(event) {
+      if (!activeStream) return;
+      if (event) event.preventDefault();
+      setPreviewMode('original');
+    }
+
+    function dropMatte() {
+      if (activePreviewMode !== 'anonymized') setPreviewMode('anonymized');
+    }
+
+    showOriginalButton.addEventListener('pointerdown', liftMatte);
+    showOriginalButton.addEventListener('pointerup', dropMatte);
+    showOriginalButton.addEventListener('pointerleave', dropMatte);
+    showOriginalButton.addEventListener('pointercancel', dropMatte);
+    showOriginalButton.addEventListener('blur', dropMatte);
+    showOriginalButton.addEventListener('keydown', (event) => {
+      if (event.key === ' ' || event.key === 'Enter') liftMatte(event);
+    });
+    showOriginalButton.addEventListener('keyup', (event) => {
+      if (event.key === ' ' || event.key === 'Enter') dropMatte();
+    });
+    showOriginalButton.addEventListener('click', (event) => event.preventDefault());
+    showAnonymizedButton.addEventListener('click', dropMatte);
+    window.addEventListener('blur', dropMatte);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) dropMatte();
+    });
     document.addEventListener('visibilitychange', recordVisibilityEvent);
     window.addEventListener('beforeunload', () => {
       stopSource(false, 'page-unloaded');
     });
+
+    // ---------- section tabs ----------
+
+    const tabButtons = Array.from(document.querySelectorAll('.tab'));
+    const whitelistCount = document.querySelector('#tab-whitelist-count');
+
+    function selectView(view) {
+      document.body.classList.toggle('mode-whitelist', view === 'whitelist');
+      document.body.classList.toggle('mode-video', view === 'video');
+      document.body.classList.toggle('mode-stream', view === 'stream');
+      tabButtons.forEach((button) => {
+        button.setAttribute('aria-selected', String(button.dataset.view === view));
+      });
+      if (view === 'whitelist') refreshWhitelist();
+      if (view === 'stream') refreshStream();
+    }
+
+    tabButtons.forEach((button) => {
+      button.addEventListener('click', () => selectView(button.dataset.view));
+    });
+
+    // ---------- virtual camera for OBS Studio ----------
+
+    const stSource = document.querySelector('#st-source');
+    const stMonitorField = document.querySelector('#st-monitor-field');
+    const stDeviceField = document.querySelector('#st-device-field');
+    const stMonitor = document.querySelector('#st-monitor');
+    const stDevice = document.querySelector('#st-device');
+    const stSize = document.querySelector('#st-size');
+    const stFps = document.querySelector('#st-fps');
+    const stMethod = document.querySelector('#st-method');
+    const stStrength = document.querySelector('#st-strength');
+    const stPixels = document.querySelector('#st-pixels');
+    const stFill = document.querySelector('#st-fill');
+    const stPadding = document.querySelector('#st-padding');
+    const stWhitelist = document.querySelector('#st-whitelist');
+    const stToggle = document.querySelector('#st-toggle');
+    const stStatus = document.querySelector('#st-status');
+    const stStats = document.querySelector('#st-stats');
+    const stOptions = Array.from(document.querySelectorAll('[data-st-opt]'));
+    let stRunning = false;
+    let stPollTimer = null;
+
+    function setStreamStatus(text, isError = false) {
+      stStatus.textContent = text;
+      stStatus.className = isError ? 'wl-status error' : 'wl-status';
+    }
+
+    function syncStreamControls() {
+      const isCamera = stSource.value === 'camera';
+      stMonitorField.hidden = isCamera;
+      stDeviceField.hidden = !isCamera;
+      stOptions.forEach((field) => {
+        field.hidden = field.dataset.stOpt !== stMethod.value;
+      });
+      // Settings apply when a run starts, so freeze them while one is active.
+      [stSource, stMonitor, stDevice, stSize, stFps, stMethod, stStrength,
+       stPixels, stFill, stPadding, stWhitelist].forEach((input) => {
+        input.disabled = stRunning;
+      });
+      stToggle.textContent = stRunning ? 'Stop virtual camera' : 'Start virtual camera';
+    }
+
+    function renderStreamStatus(payload) {
+      stRunning = Boolean(payload.running);
+      stStats.hidden = !payload.device;
+      if (payload.device) {
+        const stats = payload.statistics || {};
+        document.querySelector('#st-stat-device').textContent = payload.device;
+        document.querySelector('#st-stat-source').textContent = payload.source || '--';
+        document.querySelector('#st-stat-frames').textContent =
+          (stats.published_frames ?? 0).toLocaleString();
+        document.querySelector('#st-stat-faces').textContent =
+          (stats.faces_anonymized ?? 0).toLocaleString();
+        document.querySelector('#st-stat-p95').textContent =
+          `${(stats.p95_processing_ms ?? 0).toFixed(1)} ms`;
+        document.querySelector('#st-stat-repeat').textContent =
+          (stats.repeated_frames ?? 0).toLocaleString();
+      }
+      syncStreamControls();
+
+      if (payload.error) {
+        setStreamStatus(`Stopped: ${payload.error}`, true);
+      } else if (stRunning) {
+        const guard = payload.whitelist_enabled
+          ? 'enrolled faces stay visible'
+          : 'every face is anonymized';
+        setStreamStatus(
+          `Publishing to "${payload.device}" at ${payload.width}×${payload.height} — ${guard}. `
+          + 'Select that device in OBS Studio, then start your stream there.'
+        );
+      }
+      scheduleStreamPoll();
+    }
+
+    function scheduleStreamPoll() {
+      if (stPollTimer !== null) {
+        clearTimeout(stPollTimer);
+        stPollTimer = null;
+      }
+      // Only poll while a run is active and this tab is the one on screen.
+      if (stRunning && document.body.classList.contains('mode-stream')) {
+        stPollTimer = setTimeout(refreshStream, 1000);
+      }
+    }
+
+    async function refreshStream() {
+      try {
+        const response = await fetch('/api/stream');
+        if (!response.ok) throw new Error(`Status request failed (${response.status})`);
+        renderStreamStatus(await response.json());
+      } catch (error) {
+        setStreamStatus(error.message || 'Unable to read the virtual-camera status.', true);
+      }
+    }
+
+    async function startStream() {
+      const [width, height] = stSize.value.split('x');
+      const body = new FormData();
+      body.append('source', stSource.value);
+      body.append('monitor', stMonitor.value);
+      body.append('device', stDevice.value);
+      body.append('width', width);
+      body.append('height', height);
+      body.append('fps', stFps.value);
+      body.append('method', stMethod.value);
+      body.append('blur_strength', stStrength.value);
+      body.append('pixel_blocks', stPixels.value);
+      body.append('fill_color', stFill.value);
+      body.append('padding_ratio', stPadding.value);
+      body.append('detection_max_edge', '640');
+      body.append('whitelist_enabled', stWhitelist.checked ? 'true' : 'false');
+
+      setStreamStatus('Opening the virtual camera…');
+      const response = await fetch('/api/stream', { method: 'POST', body });
+      const payload = await response.json();
+      if (!response.ok) {
+        throw new Error(payload.detail || `Unable to start (${response.status})`);
+      }
+      renderStreamStatus(payload);
+    }
+
+    async function stopStream() {
+      setStreamStatus('Stopping…');
+      const response = await fetch('/api/stream', { method: 'DELETE' });
+      const payload = await response.json();
+      if (!response.ok) {
+        throw new Error(payload.detail || `Unable to stop (${response.status})`);
+      }
+      renderStreamStatus(payload);
+      if (!payload.error) setStreamStatus('Virtual camera stopped.');
+    }
+
+    stSource.addEventListener('change', syncStreamControls);
+    stMethod.addEventListener('change', syncStreamControls);
+    stToggle.addEventListener('click', async () => {
+      stToggle.disabled = true;
+      try {
+        await (stRunning ? stopStream() : startStream());
+      } catch (error) {
+        setStreamStatus(error.message || 'The virtual camera could not be changed.', true);
+      } finally {
+        stToggle.disabled = false;
+      }
+    });
+    syncStreamControls();
+
+    // ---------- video-file blurring ----------
+
+    const vidFile = document.querySelector('#vid-file');
+    const vidMethod = document.querySelector('#vid-method');
+    const vidFormat = document.querySelector('#vid-format');
+    const vidStrength = document.querySelector('#vid-strength');
+    const vidPixels = document.querySelector('#vid-pixels');
+    const vidFill = document.querySelector('#vid-fill');
+    const vidPadding = document.querySelector('#vid-padding');
+    const vidWhitelist = document.querySelector('#vid-whitelist');
+    const vidRun = document.querySelector('#vid-run');
+    const vidProgress = document.querySelector('#vid-progress');
+    const vidStatus = document.querySelector('#vid-status');
+    const vidDownload = document.querySelector('#vid-download');
+    const vidOptions = Array.from(document.querySelectorAll('[data-vid-opt]'));
+    let vidDownloadUrl = null;
+
+    function setVideoStatus(message, isError = false) {
+      vidStatus.className = isError ? 'vid-status error' : 'vid-status';
+      vidStatus.textContent = message;
+    }
+
+    function applyVideoMethod() {
+      const method = vidMethod.value;
+      vidOptions.forEach((option) => {
+        option.hidden = option.dataset.vidOpt !== method;
+      });
+    }
+
+    function extensionOf(name) {
+      const dot = name.lastIndexOf('.');
+      return dot >= 0 ? name.slice(dot + 1).toLowerCase() : '';
+    }
+
+    function clearVideoDownload() {
+      if (vidDownloadUrl) {
+        URL.revokeObjectURL(vidDownloadUrl);
+        vidDownloadUrl = null;
+      }
+      vidDownload.hidden = true;
+      vidDownload.removeAttribute('href');
+    }
+
+    async function runVideoBlur() {
+      if (!vidFile.files || !vidFile.files.length) return;
+      const file = vidFile.files[0];
+      const outputFormat = vidFormat.value;
+
+      const body = new FormData();
+      body.append('video', file, file.name);
+      body.append('input_format', extensionOf(file.name) || 'mp4');
+      body.append('output_format', outputFormat);
+      body.append('method', vidMethod.value);
+      body.append('blur_strength', String(vidStrength.value));
+      body.append('pixel_blocks', String(pixelBlocksFromStrength(Number(vidPixels.value))));
+      body.append('fill_color', vidFill.value);
+      body.append('padding_ratio', String(vidPadding.value));
+      body.append('whitelist_enabled', vidWhitelist.checked ? 'true' : 'false');
+
+      clearVideoDownload();
+      vidRun.disabled = true;
+      vidProgress.hidden = false;
+      vidProgress.removeAttribute('value');
+      setVideoStatus('Blurring every frame. This can take a while for long clips…');
+
+      try {
+        const response = await fetch('/api/blur-video', { method: 'POST', body });
+        if (!response.ok) {
+          let detail = `Request failed (${response.status}).`;
+          try {
+            const problem = await response.json();
+            if (problem && problem.detail) detail = problem.detail;
+          } catch (error) { /* keep the status-code message */ }
+          throw new Error(detail);
+        }
+        const mediaType = response.headers.get('Content-Type') || 'application/octet-stream';
+        const blob = new Blob([await response.arrayBuffer()], { type: mediaType });
+        vidDownloadUrl = URL.createObjectURL(blob);
+        vidDownload.href = vidDownloadUrl;
+        vidDownload.download = `projectblur-anonymized.${outputFormat}`;
+        vidDownload.hidden = false;
+
+        const frames = response.headers.get('X-Frames-Processed') || '?';
+        const faces = response.headers.get('X-Faces-Detected') || '?';
+        setVideoStatus(`Done: ${frames} frames processed, ${faces} faces blurred. Your download is ready.`);
+      } catch (error) {
+        setVideoStatus(error.message || 'The video could not be processed.', true);
+      } finally {
+        vidProgress.hidden = true;
+        vidRun.disabled = !(vidFile.files && vidFile.files.length);
+      }
+    }
+
+    vidMethod.addEventListener('change', applyVideoMethod);
+    vidFile.addEventListener('change', () => {
+      clearVideoDownload();
+      setVideoStatus('');
+      vidRun.disabled = !(vidFile.files && vidFile.files.length);
+    });
+    vidRun.addEventListener('click', runVideoBlur);
+    applyVideoMethod();
+
+    // ---------- whitelist management ----------
+
+    const wlName = document.querySelector('#wl-name');
+    const wlNote = document.querySelector('#wl-note');
+    const wlConsent = document.querySelector('#wl-consent');
+    const wlImage = document.querySelector('#wl-image');
+    const wlAdd = document.querySelector('#wl-add');
+    const wlStatus = document.querySelector('#wl-status');
+    const wlPeopleBody = document.querySelector('#wl-people-body');
+
+    function setWhitelistStatus(message, isError = false) {
+      wlStatus.className = isError ? 'wl-status error' : 'wl-status';
+      wlStatus.textContent = message;
+    }
+
+    function updateEnrollAvailability() {
+      wlAdd.disabled = !(wlName.value.trim() && wlImage.files && wlImage.files.length);
+    }
+
+    wlName.addEventListener('input', updateEnrollAvailability);
+    wlImage.addEventListener('change', updateEnrollAvailability);
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, (character) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+      }[character]));
+    }
+
+    function renderPeople(identities) {
+      whitelistCount.textContent = String(identities.length);
+      if (!identities.length) {
+        wlPeopleBody.innerHTML = '<tr><td colspan="5" class="people-empty">No one is enrolled yet. Everyone in view is anonymized.</td></tr>';
+        return;
+      }
+      wlPeopleBody.innerHTML = identities.map((identity) => {
+        const name = escapeHtml(identity.label);
+        const note = escapeHtml(identity.note || '');
+        const toggleLabel = identity.enabled ? 'Suspend' : 'Enable';
+        return `<tr class="${identity.enabled ? '' : 'suspended'}">
+          <td>${name}</td>
+          <td class="num">${identity.reference_count}</td>
+          <td>${note}</td>
+          <td class="num">${identity.enabled ? 'Yes' : 'No'}</td>
+          <td class="num">
+            <button class="wl-action" type="button" data-action="toggle" data-label="${name}" data-enabled="${identity.enabled ? '1' : '0'}">${toggleLabel}</button>
+            <button class="wl-action danger" type="button" data-action="remove" data-label="${name}">Remove</button>
+          </td>
+        </tr>`;
+      }).join('');
+    }
+
+    async function refreshWhitelist() {
+      try {
+        const response = await fetch('/api/whitelist');
+        if (!response.ok) throw new Error('The whitelist is unavailable.');
+        const payload = await response.json();
+        renderPeople(payload.identities || []);
+      } catch (error) {
+        setWhitelistStatus(error.message, true);
+      }
+    }
+
+    async function enrollFace() {
+      const label = wlName.value.trim();
+      if (!label || !wlImage.files.length) return;
+      wlAdd.disabled = true;
+      setWhitelistStatus('Enrolling…');
+      try {
+        const body = new FormData();
+        body.append('image', wlImage.files[0]);
+        body.append('label', label);
+        body.append('note', wlNote.value.trim());
+        body.append('consent_recorded_at', wlConsent.value);
+        const response = await fetch('/api/whitelist', { method: 'POST', body });
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(payload.detail || 'Enrolment failed.');
+        const identity = payload.identity;
+        setWhitelistStatus(`Enrolled ${identity.label} (${identity.reference_count} photo${identity.reference_count === 1 ? '' : 's'}).`);
+        wlName.value = '';
+        wlNote.value = '';
+        wlImage.value = '';
+        await refreshWhitelist();
+      } catch (error) {
+        setWhitelistStatus(error.message, true);
+      } finally {
+        updateEnrollAvailability();
+      }
+    }
+
+    wlAdd.addEventListener('click', enrollFace);
+
+    wlPeopleBody.addEventListener('click', async (event) => {
+      const button = event.target.closest('button[data-action]');
+      if (!button) return;
+      const label = button.dataset.label;
+      button.disabled = true;
+      try {
+        if (button.dataset.action === 'remove') {
+          const response = await fetch(`/api/whitelist/${encodeURIComponent(label)}`, { method: 'DELETE' });
+          if (!response.ok) throw new Error('Unable to remove that person.');
+          setWhitelistStatus(`Removed ${label}.`);
+        } else {
+          const enable = button.dataset.enabled !== '1';
+          const body = new FormData();
+          body.append('enabled', enable ? 'true' : 'false');
+          const response = await fetch(`/api/whitelist/${encodeURIComponent(label)}`, { method: 'PATCH', body });
+          if (!response.ok) throw new Error('Unable to update that person.');
+          setWhitelistStatus(`${enable ? 'Enabled' : 'Suspended'} ${label}.`);
+        }
+        await refreshWhitelist();
+      } catch (error) {
+        setWhitelistStatus(error.message, true);
+        button.disabled = false;
+      }
+    });
+
+    // Surface a missing model or unreadable store the first time matching runs.
+    let whitelistWarned = false;
+    function noteWhitelistStatus(status) {
+      if (status === 'unavailable' && !whitelistWarned) {
+        whitelistWarned = true;
+        setStatus('Whitelist matching is unavailable (missing SFace model or unreadable store); every face is being blurred.', true);
+      } else if (status === 'on') {
+        whitelistWarned = false;
+      }
+    }
+
+    refreshWhitelist();
+
+    applyMethod();
+    updatePixelReadout();
   </script>
 </body>
 </html>

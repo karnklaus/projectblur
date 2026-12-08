@@ -1,0 +1,108 @@
+/*
+  Global tokens + base styles for ProjectBlur.
+  Dark theme is the original neon scheme (decision: keep dark = original colours);
+  light theme is an override applied via <html data-theme="light">.
+*/
+:root {
+  color-scheme: dark;
+
+  --black: #000000;
+  --charcoal: #1a1a1a;
+  --deep: #006600;
+  --mid: #00cc00;
+  --bright: #55ff55;
+
+  --bench: #0b0d0b;
+  --rule: #003d00;
+  --ink: #00cc00;
+  --ink-2: #7fa882;
+  --danger: #ff9c9c;
+
+  --mono: ui-monospace, "Cascadia Mono", "Segoe UI Mono", "SF Mono", Menlo, Consolas, monospace;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --black: #f5f8f5;
+  --charcoal: #e6ede7;
+  --deep: #9dbba5;
+  --mid: #0a7024;
+  --bright: #06581d;
+
+  --bench: #edf2ee;
+  --rule: #cbdbcf;
+  --ink: #143a20;
+  --ink-2: #4c6b54;
+  --danger: #c0392b;
+}
+
+* { box-sizing: border-box; }
+html, body, #app { height: 100%; }
+
+body {
+  margin: 0;
+  background: var(--black);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+
+button, select, input { font: inherit; color: inherit; }
+
+h1, h2 { font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+
+/* Numeric readouts keep the measurement-lettering feel. */
+.mono { font-family: var(--mono); }
+
+/* ---- reusable controls ---- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 9px 14px;
+  border: 1px solid var(--deep);
+  border-radius: 2px;
+  background: var(--black);
+  color: var(--mid);
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.14s var(--ease), color 0.14s var(--ease), border-color 0.14s var(--ease);
+}
+.btn:hover:not(:disabled) { border-color: var(--mid); color: var(--bright); }
+.btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.btn.primary { background: var(--mid); color: var(--black); border-color: var(--mid); font-weight: 700; }
+.btn.primary:hover:not(:disabled) { background: var(--bright); border-color: var(--bright); color: var(--black); }
+
+select, input[type="range"], input[type="number"], input[type="color"], input[type="text"] {
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 10px;
+  border: 1px solid var(--deep);
+  border-radius: 2px;
+  background: var(--charcoal);
+  color: var(--ink);
+}
+input[type="range"] { min-height: 0; padding: 0; accent-color: var(--mid); background: transparent; }
+input[type="color"] { padding: 2px; height: 34px; cursor: pointer; }
+
+label.field { display: flex; flex-direction: column; gap: 6px; }
+label.field > span {
+  font-size: 0.62rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-2);
+}
+
+:is(button, select, input, a):focus-visible {
+  outline: 2px solid var(--bright);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.001ms !important; animation-duration: 0.001ms !important; }
+}

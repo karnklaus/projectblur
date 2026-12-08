@@ -1,0 +1,8 @@
+Test Case,Provider,Method,Unique FPS,Mean Processing (ms),P95 Processing (ms)
+fix2-ceiling-obs,none,gaussian,29.93,6.18,9.0
+fix2-cpu-0face,cpu,gaussian,20.87,47.37,75.5
+fix2-cpu-gauss1-int2,cpu,gaussian,22.99,32.33,69.26
+fix2-cpu-gauss1,cpu,gaussian,21.26,46.46,52.98
+fix2-cpu-pix1,cpu,pixelate,20.93,47.17,78.96
+fix2-gpu-gauss1,gpu,gaussian,29.93,30.53,33.73
+fix2-gpu-pix1,gpu,pixelate,29.13,29.23,40.6

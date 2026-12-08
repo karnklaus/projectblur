@@ -16,11 +16,15 @@ OpenCV YuNet backends into a shared ProjectBlur-owned result shape, the
 anonymization package applies Gaussian blur to detections, and a FastAPI
 prototype API handles bounded in-memory images and reduced detector frames
 captured by the browser from a camera or shared screen. The browser renders
-returned face boxes on a matching source-resolution canvas and does not expose
-image upload. Tracking, alignment, recognition, whitelist
-matching, decision caching, continuous video output, and centralized
-configuration are planned. Library modules use Python's standard `logging` API.
-Unit tests mock external model inference.
+returned face boxes on a matching source-resolution canvas. The web page has a
+separate Whitelist tab that enrols people from reference photos and lists,
+suspends, or removes them, and its live view has an opt-in toggle that keeps
+enrolled faces visible. A second output path anonymizes a desktop camera or
+screen entirely in Python and publishes it to a system virtual camera; it
+consults the same whitelist behind the same opt-in. Tracking, decision caching,
+and centralized configuration are planned. Whitelist accuracy and its similarity threshold remain unmeasured.
+Library modules use Python's standard `logging` API. Unit tests mock external
+model inference.
 
 ## Browser Input Prototype
 
@@ -76,69 +80,121 @@ source stops all acquired media tracks; ending browser screen sharing also
 stops the preview loop. The result is visible only in the ProjectBlur page. It
 is not a virtual camera or replacement stream for other applications.
 
-The prototype does not implement identity recognition or a whitelist. Every
-detection is blurred.
+The live preview blurs every detection unless the operator turns on **Keep
+enrolled faces visible**. With it on, `/api/detect` embeds and matches each
+face and returns an `authorized` flag per box; the browser leaves authorized
+boxes unblurred and still anonymizes every other box, including any the
+whitelist stage could not evaluate. The toggle is off by default, so the
+prototype pays no recognition cost and anonymizes everyone unless an operator
+opts in. No capture path beyond the browser prototype consults the whitelist.
+
+## Virtual-Camera Output
+
+**Current:** `src/projectblur/pipeline` publishes anonymized live frames into a
+system virtual camera so a streaming or conferencing application can select
+them as an ordinary webcam. `src/projectblur/ingestion` adapts a physical
+camera (OpenCV, Media Foundation on Windows) and the screen (`mss`) into one
+frame contract. A capture thread keeps only the newest frame, so a slow
+detector drops frames rather than building a backlog of stale video. Each frame
+is fitted to the device's exact size with aspect ratio preserved and black
+padding, detected on a reduced copy, anonymized at full resolution through
+`anonymize_high_resolution_frame`, and sent in BGR.
+
+The device itself is provided by `pyvirtualcam`, which writes into a
+virtual-camera driver another product already installed: OBS Studio's on
+Windows, `v4l2loopback` on Linux. ProjectBlur installs no driver. `DEC-009`
+records this choice and supersedes the removed native Media Foundation source
+of `DEC-006` and `DEC-008`.
+
+Two entry points drive the same publisher: the **Stream** tab
+(`GET`/`POST`/`DELETE /api/stream`), and `projectblur.virtual_camera_cli`.
+`VirtualCameraSession` owns the publishing thread and permits one active run,
+because a virtual-camera device accepts one producer and a second capture of
+the same device would compete with the first. Device setup happens on the
+calling thread so a missing driver or busy camera is reported to the caller
+rather than lost in a background thread. The session builds its own detector
+instance: the request path shares one cached detector behind an inference lock,
+and sharing a single detector across threads has not been validated.
+
+**Current:** The published path is fail-closed. If detection or anonymization
+raises, the publisher sends a black frame and re-raises rather than publishing
+the source frame, so a failure cannot leak an unprocessed face into a live
+stream. When the source stalls, the most recent anonymized frame is republished
+so the consumer sees a steady frame rate instead of a dead camera. Status
+returned to a client carries device names, settings, and counters only, never a
+frame, face, or enrolled identity.
+
+**Under evaluation:** throughput. A 1920x1080 screen source published at
+1280x720 with YuNet on this development machine measured roughly 38 ms mean
+per-frame processing without the whitelist and roughly 75 ms with it, which is
+below the 30 FPS target. This is a single unrecorded observation on one
+machine, not a benchmark; a reproducible measurement with authorized inputs is
+still required.
 
 ## Process Architecture
 
-**Planned / partially implemented:** A three-stage process architecture is planned:
+**Planned:** A three-stage process architecture is planned:
 
 1. An ingestion process reads images, files, cameras, or streams.
 2. An inference process performs detection, tracking, and recognition.
 3. A rendering/output process applies anonymization and publishes previews or
    recordings.
 
-The high-resolution processor and versioned latest-frame shared-memory contract
-are implemented in `src/projectblur/pipeline`. A Windows Media Foundation
-source consumes the contract and streams through the registered ProjectBlur
-virtual camera. Desktop webcam and Windows Graphics Capture ingestion,
-browser/native orchestration, and production packaging are not implemented yet.
+Two output paths exist today, both inside one process: the FastAPI server
+detects on a reduced frame and returns coordinates for the browser to render,
+and the virtual-camera publisher runs capture, detection, and anonymization on
+its own threads. Separate ingestion, inference, and output processes are not
+implemented.
 
-## Frame Transport
+## Whitelist Enrollment and Matching
 
-**Current prototype primitive / Under evaluation:**
-`projectblur.pipeline.frame_bridge` publishes the latest BGRA frame through a
-versioned `multiprocessing.shared_memory` mapping. The 56-byte header uses an
-odd/even sequence guard so readers reject a frame while it is being written.
-The native header in `native/virtual_camera` fixes the matching layout. This is
-a single latest-frame transport, not the previously proposed ring buffer; it
-intentionally drops superseded frames instead of building output latency.
+**Current:** `src/projectblur/whitelist` implements enrollment, embedding,
+local storage, and fail-closed matching. `WhitelistPolicy` bundles the
+embedder, store, and threshold in the domain package so every capture path
+names the same thing without depending on the web layer. The web layer exposes
+enrollment as a separate Whitelist tab (`GET`/`POST`/`PATCH`/`DELETE
+/api/whitelist`) and an opt-in live toggle that passes `whitelist_enabled` to
+`/api/detect`; the virtual-camera publisher takes the same opt-in through
+`/api/stream` or the CLI's `--whitelist` flag. Both default to off, so an
+operator must deliberately ask for enrolled faces to stay visible. OpenCV SFace is the implemented embedder because it
+reuses the OpenCV dependency the project already installs and consumes the same
+five landmarks (`right_eye`, `left_eye`, `nose`, `mouth_right`, `mouth_left`)
+that every detector adapter already returns.
 
-The contract has offline Python validation, C++ layout validation, a synthetic
-Python-to-native cross-process read, and end-to-end Media Foundation benchmark
-coverage. On the development machine, 10-second 720p and 1080p trials each
-delivered 30.1 FPS with 301 unique source frames, no fallback frames, and no
-unobserved or duplicate frames. These synthetic transport results are not
-face-detection, CPU/resource, or application-compatibility evidence.
+**Under evaluation:** the similarity threshold and the choice of embedding
+model. `DEFAULT_SIMILARITY_THRESHOLD` (0.363) is the value published upstream
+for SFace, not a ProjectBlur measurement, and no accuracy has been measured on
+authorized faces. A future experiment must report false-authorization and
+false-rejection rates before any privacy claim rests on this stage, and the
+calibration must favour false rejection over false authorization.
 
-## High-resolution Anonymization
+### Enrollment and Matching Flow
 
-**Current prototype primitive:** `projectblur.pipeline.high_resolution`
-reduces a copy of a BGR source frame to a configurable detector edge, maps
-detections and landmarks back into source coordinates, and applies Gaussian
-blur to a copy of the full-resolution frame. This preserves unaffected source
-pixels in memory and its BGRA result can be published through the frame bridge.
-It does not yet provide desktop capture, recording, orchestration, tracking, or
-a guarantee that the current detector finds every face.
+Enrollment decodes a reference photo, requires exactly one detected face
+(rejecting zero or several so an ambiguous photo is never silently guessed),
+aligns the crop with the detector landmarks, extracts an L2-normalized SFace
+embedding, and stores `{label, embedding, model_version, enrolled_at}` plus an
+optional operator note and consent date. The decoded image and the aligned
+crop are held only for the request; no reference image, crop, or raw pixel is
+persisted, logged, or returned. Matching aligns and embeds a live detection
+with the same model, then takes the nearest stored embedding above the
+threshold by a brute-force cosine scan. Any failure or uncertainty —
+unusable landmarks, a missing or broken model, an unreadable store, or a
+`model_version` mismatch — resolves to `authorized = False`, so the detection
+stays anonymized. Leaving an unauthorized face visible is the privacy-critical
+failure; mistakenly blurring an authorized one is not.
 
-## Windows Virtual Camera
+### Storage and Module Boundary
 
-**Current prototype:** `DEC-006` and `DEC-008` define a ProjectBlur-owned
-user-mode Media Foundation virtual camera for Windows 11 build 22000 or newer.
-The x64 source exposes 1280x720 and 1920x1080 NV12/RGB32 media types at 30 FPS,
-reads a per-user global BGRA mapping, and returns black for absent, stale,
-wrong-sized, or malformed input rather than exposing a raw source frame. The
-camera is registered with current-user access; its COM CLSID must be
-machine-visible because Windows Camera Frame Server runs outside the user's
-HKCU context. The installer therefore requires explicit elevation and places
-the DLL under Program Files with service-readable ACLs.
-
-Registration, source activation, fallback streaming, and synthetic 720p/1080p
-delivery have passed on one Windows 11 development machine. The DLL is unsigned.
-Physical-camera and Windows Graphics Capture ingestion, detector failure
-orchestration, Windows Camera/Zoom/Meet/Teams compatibility, release signing,
-CPU/memory measurement, and authorized-face validation remain pending. The
-current browser page is still not a publisher for the virtual camera.
+`JsonWhitelistStore` persists one local JSON file holding embeddings, labels,
+and operator notes only — never image data — and writes atomically through a
+temporary file. It depends on neither OpenCV nor an embedding framework, so it
+can be tested with synthetic vectors and cannot acquire a path that writes
+pixels. The store file is biometric data: it lives under the git-ignored
+`data/whitelists/` and must stay out of version control. The package mirrors
+the `detection`/`anonymization` adapter pattern: business logic depends on the
+`FaceEmbedder` and `WhitelistStore` protocols, not on a concrete model or file
+format, and the anonymization package still performs no recognition.
 
 ## Detection-by-Tracking
 
@@ -172,6 +228,8 @@ are decided.
 - Business logic must not depend directly on a detector library.
 - Tracking must remain independent of UI code.
 - Anonymization must not perform recognition.
+- Frame ingestion adapters must not detect or anonymize.
+- A virtual-camera sink must receive only already-anonymized frames.
 - API endpoints must not contain the complete inference pipeline.
 - Configuration must be separated from implementation when introduced.
 - The web layer may orchestrate adapters and domain operations but must not
@@ -184,8 +242,6 @@ are decided.
 - No face detected: return an empty detection list.
 - Camera unavailable or stream disconnected: report degraded input state and
   allow controlled retry or shutdown.
-- Virtual-camera publisher missing, stale, malformed, or wrong-sized: emit a
-  black frame and flag the sample as fallback; never expose an unprocessed
   physical or screen source.
 - Missing video codec: report the unavailable output and preserve other safe
   outputs where possible.

@@ -68,6 +68,28 @@ class WebProcessingTests(unittest.TestCase):
         self.assertGreaterEqual(result.timings.total_seconds, 0)
         detector.detect.assert_called_once()
 
+    def test_min_confidence_drops_weak_detections(self) -> None:
+        strong = {
+            "confidence": 0.9,
+            "bbox": {"x1": 10, "y1": 10, "x2": 30, "y2": 30},
+            "landmarks": {},
+        }
+        weak = {
+            "confidence": 0.4,
+            "bbox": {"x1": 1, "y1": 1, "x2": 8, "y2": 8},
+            "landmarks": {},
+        }
+        detector = Mock()
+        detector.detect.return_value = [strong, weak]
+
+        filtered = detect_image_bytes(self.content, detector, min_confidence=0.5)
+        unfiltered = detect_image_bytes(self.content, detector)
+
+        self.assertEqual(filtered.detections, [strong])
+        self.assertEqual(filtered.authorized, [False])
+        # The default keeps every detection the detector returned.
+        self.assertEqual(unfiltered.detections, [strong, weak])
+
     def test_rejects_non_image_content(self) -> None:
         with self.assertRaisesRegex(ValueError, "supported image"):
             decode_image(b"not an image")

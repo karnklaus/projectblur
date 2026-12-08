@@ -1,0 +1,52 @@
+{
+  "benchmark": "virtual_camera_fps",
+  "config": {
+    "face_size": 200,
+    "faces": 1,
+    "fps": 30,
+    "input_size": null,
+    "interval": 1,
+    "label": "fix1-cpu-gauss1",
+    "method": "gaussian",
+    "output": "1280x720",
+    "provider": "cpu",
+    "seconds": 15.0,
+    "sink": "obs",
+    "source": "1920x1080",
+    "source_fps": 30,
+    "warmup": 3.0
+  },
+  "environment": {
+    "logical_processors": 8,
+    "machine": "AMD64",
+    "packages": {
+      "numpy": "2.4.6",
+      "onnxruntime-directml": "1.24.4",
+      "opencv-python": "5.0.0.93",
+      "pyvirtualcam": "0.15.0"
+    },
+    "platform": "Windows-11-10.0.26100-SP0",
+    "process_bits": 64,
+    "processor_identifier": "Intel64 Family 6 Model 158 Stepping 9, GenuineIntel",
+    "python": "3.13.14"
+  },
+  "recorded_at_utc": "2026-09-28T02:02:30.601682Z",
+  "repository": {
+    "commit": "7da1443cdb42c934c6a9f1c81c191af300c5b588",
+    "worktree_dirty": true
+  },
+  "result": {
+    "dropped_source_frames_per_s": 8.86,
+    "process_cpu_cores": 4.62,
+    "processing_ms_mean": 46.7,
+    "processing_ms_p95": 55.4,
+    "repeated_share": 0.295,
+    "send_cost_ms_mean": 5.85,
+    "send_fps": 30.05,
+    "send_interval_ms_max": 40.47,
+    "send_interval_ms_mean": 33.33,
+    "send_interval_ms_p95": 34.76,
+    "unique_fps": 21.19
+  },
+  "run_id": "20260928T020230.601682Z"
+}

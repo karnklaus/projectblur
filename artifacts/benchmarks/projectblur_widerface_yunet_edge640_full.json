@@ -1,0 +1,136 @@
+{
+  "benchmark": "projectblur_widerface_recall",
+  "detector": "yunet",
+  "environment": {
+    "logical_processors": 8,
+    "machine": "AMD64",
+    "packages": {
+      "numpy": "2.4.6",
+      "opencv-python": "5.0.0.93"
+    },
+    "platform": "Windows-11-10.0.26100-SP0",
+    "process_bits": 64,
+    "processor_identifier": "Intel64 Family 6 Model 158 Stepping 9, GenuineIntel",
+    "python": "3.13.14"
+  },
+  "images_evaluated": 3226,
+  "images_missing": 0,
+  "iou_threshold": 0.5,
+  "limitations": [
+    "Size-stratified recall/precision, NOT official WIDER Easy/Medium/Hard AP (that needs the .mat subset lists and the official toolkit).",
+    "Detection runs at --max-edge to mirror the live pipeline, so recall reflects that resolution, not native/multi-scale evaluation.",
+    "Only faces flagged valid in the ground truth are counted.",
+    "WIDER FACE is non-commercial research data; images are never committed."
+  ],
+  "max_edge": 640,
+  "min_score": 0.05,
+  "model": {
+    "files": [
+      {
+        "bytes": 229738,
+        "path": "models/opencv/yunet/face_detection_yunet_2026may.onnx",
+        "sha256": "ebafce4e3c118d6554634be5c27ab333b4c047a9a8c3faf1d7cf93101c22f0f0"
+      }
+    ]
+  },
+  "recorded_at_utc": "2026-09-16T09:58:19.994254Z",
+  "repository": {
+    "commit": "f6971100cedd660827253174b3bca46b84570f5b",
+    "worktree_dirty": true
+  },
+  "results_by_confidence": [
+    {
+      "confidence": 0.3,
+      "false_negatives": 19708,
+      "false_positives": 18751,
+      "precision": 0.4855,
+      "recall": 0.473,
+      "recall_by_size": {
+        "large": {
+          "detected": 2580,
+          "gt_faces": 2728,
+          "recall": 0.9457
+        },
+        "medium": {
+          "detected": 7660,
+          "gt_faces": 9218,
+          "recall": 0.831
+        },
+        "small": {
+          "detected": 7451,
+          "gt_faces": 25453,
+          "recall": 0.2927
+        }
+      },
+      "true_positives": 17691
+    },
+    {
+      "confidence": 0.5,
+      "false_negatives": 21614,
+      "false_positives": 6075,
+      "precision": 0.7221,
+      "recall": 0.4221,
+      "recall_by_size": {
+        "large": {
+          "detected": 2535,
+          "gt_faces": 2728,
+          "recall": 0.9293
+        },
+        "medium": {
+          "detected": 7338,
+          "gt_faces": 9218,
+          "recall": 0.7961
+        },
+        "small": {
+          "detected": 5912,
+          "gt_faces": 25453,
+          "recall": 0.2323
+        }
+      },
+      "true_positives": 15785
+    },
+    {
+      "confidence": 0.7,
+      "false_negatives": 24588,
+      "false_positives": 2003,
+      "precision": 0.8648,
+      "recall": 0.3425,
+      "recall_by_size": {
+        "large": {
+          "detected": 2448,
+          "gt_faces": 2728,
+          "recall": 0.8974
+        },
+        "medium": {
+          "detected": 6747,
+          "gt_faces": 9218,
+          "recall": 0.7319
+        },
+        "small": {
+          "detected": 3616,
+          "gt_faces": 25453,
+          "recall": 0.1421
+        }
+      },
+      "true_positives": 12811
+    }
+  ],
+  "run_id": "20260916T095819.994254Z",
+  "schema_version": 1,
+  "seconds": 360.232,
+  "size_buckets_px_height": {
+    "large": [
+      96,
+      1000000000
+    ],
+    "medium": [
+      32,
+      96
+    ],
+    "small": [
+      0,
+      32
+    ]
+  },
+  "valid_gt_faces": 37399
+}

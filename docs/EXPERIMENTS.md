@@ -462,3 +462,374 @@ Do not describe the integrated anonymization product as ready until removal,
 authorized sustained capture, detector-failure handling, application
 compatibility, and release-signature validation pass. Performance alone cannot
 establish privacy safety.
+
+## EXP-006 — Production face-detector model selection across hardware tiers and execution providers
+
+- Date proposed: 2026-09-15
+- Status: In progress; production model selected (SCRFD-2.5g) from YuNet + SCRFD
+  at 640 px; recall-vs-resolution sweep, Tier A/C matrix, and official AP pending
+- Related decision: `DEC-010`; `DEC-011` (selection recorded here); builds on the
+  `DEC-003`, `DEC-004`, `DEC-005` prototype trials
+- Reference: OpenVINO RetinaFace ResNet50 (accuracy reference); YuNet (current
+  prototype default)
+- Candidates: YuNet, RetinaFace (ResNet50 and MobileNet), SCRFD; optional
+  YOLO-face variant only where a GPU tier exists
+- Inputs: WIDER FACE (public) for accuracy; explicitly authorized live-scenario
+  clips for domain checks; synthetic frames for latency-only diagnostics
+- Detailed plan: To be created under `research/experiments/`
+
+### Objective
+
+Select the production face detector by measuring detection recall and speed
+across representative end-user hardware and execution providers, treating recall
+on small and occluded faces as the privacy-critical criterion rather than FPS.
+
+### Hypothesis
+
+A single ONNX detector, with an input-resolution control, can meet a recall
+floor on the WIDER FACE hard split while staying within the per-frame latency
+budget on the mid CPU tier, and can exceed the 30 FPS target on a GPU (DirectML)
+tier.
+
+### Compared Approaches
+
+- YuNet (current prototype default)
+- RetinaFace ResNet50 (accuracy reference) and RetinaFace MobileNet
+- SCRFD
+- Optional: a YOLO-face variant, measured only on a GPU tier and reported
+  separately
+
+### Hardware Tiers
+
+Exact retail parts to be confirmed before execution.
+
+- Tier A: CPU-only laptop (about 4 cores, integrated GPU) — worst realistic case
+- Tier B: mid desktop CPU (for example, the i7-7700 development machine)
+- Tier C: desktop with a discrete GPU through DirectML
+
+### Metrics
+
+Accuracy (hardware-independent, measured once):
+
+- Recall at a fixed confidence, overall and per WIDER FACE split
+  (easy / medium / hard)
+- Recall by approximate face size; small-face recall is the privacy-critical
+  value
+- Precision and false positives; AP or mAP per split
+- Recall versus input-resolution curve
+
+Speed (per hardware tier and per execution provider):
+
+- Mean, median, and P95 latency; sustained FPS end to end in the fit-and-detect
+  path
+- Model load time, resident memory, and model file size
+- Fraction of frames over the 33.333 ms (30 FPS) budget
+
+Operational:
+
+- Model and weights licence; CPU-only versus GPU-required; dependency weight
+- CPU/GPU numerical parity for the same input
+
+### Procedure
+
+To be defined before execution and fixed for all candidates: ONNX Runtime
+version and providers, locked intra-op and inter-op thread counts, warm-up and
+repetition counts, interleaved run ordering to average thermal drift, fixed
+input resolutions, WIDER FACE authorization and version, and the benchmark
+script path. Accuracy and latency are recorded separately; a latency-only
+synthetic run must never be reported as accuracy. Logs and artifacts must
+contain no images, identities, or biometric data — only aggregate metrics.
+
+### Selection Rule
+
+Choose the model with the highest WIDER FACE hard-split (small-face) recall that
+stays within the per-frame latency budget on the mid CPU tier (Tier B). FPS and
+GPU speed-ups are secondary and cannot override a recall deficit, because a
+missed face is a privacy failure. If the outcome changes the default detector,
+supersede `DEC-005` explicitly and record the production selection.
+
+### Preliminary Results (raw ONNX Runtime inference only)
+
+`benchmarks/onnx_inference_benchmark.py` times a model's ONNX Runtime forward
+pass on a chosen execution provider with a locked thread count. It does not run
+detector decode/NMS, uses no real faces, and measures no accuracy; it
+establishes the CPU-versus-DirectML latency gap `DEC-010` assumes and gives a
+first speed ranking of the detector candidates. Tier B machine (i7-7700, 4C/8T,
+Windows 11, onnxruntime-directml), `intra_op_num_threads=4`, input `1x3x640x640`,
+5 warm-ups, 50 measured iterations of random synthetic input:
+
+| Detector | CPU mean / P95 (ms) | DirectML mean / P95 (ms) | DirectML speed-up |
+| --- | ---: | ---: | ---: |
+| YuNet | 27.30 / 34.03 | 15.07 / 17.92 | 1.8x |
+| SCRFD-500m | 31.99 / 40.20 | 21.25 / 28.10 | 1.5x |
+| SCRFD-2.5g | 64.37 / 71.38 | 12.40 / 14.77 | 5.2x |
+| SCRFD-10g | 235.98 / 265.67 | 21.51 / 28.46 | 11.0x |
+| RetinaFace-MobileNet0.25 | 31.69 / 39.86 | 17.56 / 22.14 | 1.8x |
+| RetinaFace-MobileNet0.50 | 93.43 / 108.03 | 23.38 / 26.74 | 4.0x |
+| RetinaFace-ResNet50 | 854.68 / 994.86 | 48.63 / 55.55 | 17.6x |
+
+SFace recognition (input `1x3x112x112`): CPU 27.27 / 29.03 ms, DirectML
+5.48 / 5.84 ms (4.97x).
+
+Observations (latency only, not a selection):
+
+- DirectML helps most on the heavier models (SCRFD-10g 11.0x, ResNet50 17.6x),
+  validating the `DEC-010` GPU path.
+- On CPU only YuNet, SCRFD-500m, and RetinaFace-MobileNet0.25 approach the
+  33.3 ms (30 FPS) budget; heavier detectors need the GPU tier.
+- Measurements ran on a shared development machine; per-run variance is visible
+  (an earlier isolated YuNet CPU run measured 19.1 ms versus 27.3 ms here), so
+  std is recorded and the paper protocol must fix ordering, cooldown, and
+  repetition before these are treated as a formal aggregate.
+
+Immutable records (with Git revision, weights SHA-256, and environment):
+`artifacts/benchmarks/projectblur_onnx_*.json`. These are latency-only
+observations, not the pre-defined multi-run aggregate, the hardware-tier matrix,
+or the recall evidence the selection rule requires.
+
+### Preliminary Accuracy (WIDER FACE recall: YuNet vs SCRFD)
+
+`benchmarks/widerface_accuracy_benchmark.py` runs a detector on the full WIDER
+FACE validation set (3,226 images, 37,399 valid ground-truth faces) at the
+pipeline's detection resolution (`--max-edge 640`), matching detections to
+ground truth at IoU 0.5, so recall reflects what the live app would actually
+blur. This is a size-stratified recall/precision protocol, not the official
+WIDER Easy/Medium/Hard AP. YuNet runs through the OpenCV adapter; SCRFD through
+the ONNX Runtime adapter (`src/projectblur/detection/scrfd_detector.py`).
+
+At confidence 0.50 (latency columns cross-referenced from the raw-ORT speed
+harness at 1x3x640x640, `intra_op=4`, Tier B):
+
+| Detector | Recall | Precision | Small <32px | Medium | Large | CPU ms | DirectML ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| YuNet | 0.422 | 0.722 | 0.232 | 0.796 | 0.929 | 27.3 | 15.1 |
+| SCRFD-500m | 0.382 | 0.888 | 0.185 | 0.767 | 0.921 | 32.0 | 21.3 |
+| SCRFD-2.5g | 0.437 | 0.896 | 0.242 | 0.828 | 0.936 | 64.4 | 12.4 |
+| SCRFD-10g | 0.494 | 0.892 | 0.307 | 0.873 | 0.960 | 236.0 | 21.5 |
+
+Small-face recall at confidence 0.30 (the privacy-critical operating point):
+YuNet 0.293, SCRFD-500m 0.320, SCRFD-2.5g 0.395, SCRFD-10g 0.475.
+
+Observations (size-stratified recall, not official AP):
+
+- SCRFD-10g leads recall at every size (small-face 0.307 @0.5 and 0.475 @0.3 vs
+  YuNet 0.232 / 0.293) but is far the slowest on CPU (236 ms, ~4 FPS); it only
+  meets the frame budget on DirectML (21.5 ms).
+- SCRFD-2.5g beats YuNet on recall and precision and is the fastest on DirectML
+  (12.4 ms) but exceeds the 33.3 ms CPU budget (64 ms).
+- Only YuNet (27.3 ms) and SCRFD-500m (32.0 ms) meet the CPU-only budget; of the
+  two, SCRFD-500m has much higher precision and better recall at 0.30 but lower
+  small-face recall at 0.50 — the operating point matters.
+- SCRFD precision is far above YuNet's at matched confidence (fewer false blurs).
+
+Records: `artifacts/benchmarks/projectblur_widerface_{yunet,scrfd_det_500m,scrfd_det_2.5g,scrfd_det_10g}_edge640_full.json`.
+
+### Recall vs input resolution (SCRFD-2.5g)
+
+SCRFD pads every frame to its square inference size, so that size — not the
+pipeline's max-edge — is the knob that trades recall for speed. Full WIDER val,
+SCRFD-2.5g, `--model-input-size` swept; Tier B latency from the raw-ORT speed
+harness:
+
+| Input | CPU FPS | DirectML FPS | Recall@0.3 | Small@0.3 | Recall@0.5 | Small@0.5 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 320 | 82 | 119 | 0.321 | 0.093 | 0.244 | 0.033 |
+| 480 | 40 | 125 | 0.457 | 0.256 | 0.353 | 0.136 |
+| 640 | 17 | 99 | 0.569 | 0.408 | 0.442 | 0.249 |
+
+Small-face recall is highly sensitive to input size (0.093 -> 0.408 at
+confidence 0.30 as input grows 320 -> 640). This sets the per-tier default: the
+CPU-only baseline uses input 480 (40 FPS, the largest size that clears 30 FPS on
+Tier B; 320 collapses recall, 640 is only 17 FPS), and the DirectML/GPU path uses
+input 640 (99 FPS) for best recall. The model is unchanged; only its input size
+scales with the execution provider, realising `DEC-011`'s "lightweight by
+baseline, accuracy on GPU".
+
+Records: `artifacts/benchmarks/projectblur_widerface_scrfd_det_2.5g_in{320,480,640}_full.json`.
+
+### Results
+
+**Selection: SCRFD-2.5g** was chosen as the single production detector (recorded
+in `DEC-011`), because it beats YuNet on recall and precision at every operating
+point and is the fastest candidate on DirectML (12.4 ms), while SCRFD-10g needs a
+GPU (236 ms CPU) and SCRFD-500m has weaker small-face recall than YuNet at
+confidence 0.50. RetinaFace was not evaluated (no ONNX decode adapter; ResNet50
+fails the CPU budget at 855 ms and SCRFD supersedes RetinaFace-MobileNet).
+
+Still outstanding: a recall-versus-resolution sweep to set the CPU-baseline
+default resolution/interval for SCRFD-2.5g (it is ~64 ms / ~15 FPS on the Tier B
+CPU at 640 px), the Tier A/C hardware matrix, and official WIDER Easy/Medium/Hard
+AP. Detection accuracy is size-stratified recall, not the official metric.
+
+### Interpretation
+
+Not yet measured.
+
+### Conclusion
+
+Need more testing.
+
+### Artifacts
+
+- Reproducible speed script: `benchmarks/retinaface_backend_benchmark.py`
+  (to be extended for ORT execution providers and the new backends)
+- Accuracy harness: To be created (WIDER FACE, privacy-safe aggregate output)
+- Result files: `artifacts/benchmarks/` (planned)
+- Chart path: `artifacts/charts/` (planned) — recall-versus-latency Pareto and
+  recall-versus-resolution curves
+- Log path: To be confirmed; logs must contain no identity or biometric data
+
+## EXP-007 — Virtual-camera (OBS) frame-rate audit and pacing fixes
+
+- Date: 2026-09-28
+- Status: Completed for synthetic inputs; real camera/screen trials pending
+- Related modules: `src/projectblur/pipeline/virtual_camera.py`,
+  `benchmarks/virtual_camera_fps_benchmark.py`
+- Related records: `EXP-005` (earlier 15.6 ms `Sleep` finding), `DEC-009`,
+  `DEC-011`
+- Inputs: synthetic 1920x1080 frames at 30 FPS (moving bar over noise), real
+  SCRFD-2.5g detection, synthetic face boxes appended for anonymization cost. No
+  camera, screen, or face image was captured or stored.
+- Machine: Intel Family 6 Model 158 (8 logical CPUs), Windows 11, Python 3.13.14,
+  onnxruntime 1.24.4 (DirectML available), pyvirtualcam 0.15.0 to the OBS
+  Virtual Camera, 1280x720 output at a 30 FPS target.
+
+### Objective
+
+Measure how much of the 30 FPS target reaches a virtual-camera consumer such as
+OBS, find where frame rate is lost, and fix the losses that do not change
+privacy behaviour.
+
+### Method
+
+`virtual_camera_fps_benchmark.py` runs the production publisher for 15 s after a
+3 s warm-up and reports unique (newly anonymized) FPS, send FPS and interval,
+per-frame processing time, dropped source frames, and process CPU. Stage costs
+were timed separately. A consumer check read the OBS Virtual Camera with
+`ffmpeg -f dshow` for 10 s and counted frames whose content changed.
+
+### Results
+
+Stage costs (720p output): SCRFD CPU 480 px 36.1 ms, CPU 640 px 72.4 ms,
+DirectML 640 px 17.3 ms; fit 1080p->720p 4.7 ms; Gaussian (kernel 45) 10.2 ms
+with one 200 px face vs pixelate 2.3 ms and solid 1.9 ms (each including a
+1.1 ms full-frame copy); pyvirtualcam BGR send 4.6-5.1 ms per call; SFace
+align+embed 26.5 ms per face (p95 63.6 ms). `Event.wait(2 ms)` took 15.4 ms and
+`time.sleep(2 ms)` took 2.5 ms.
+
+Unique FPS delivered to the OBS Virtual Camera (send FPS in brackets):
+
+| Configuration | Before | Pacing fix | + NV12 sink |
+| --- | --- | --- | --- |
+| No detection, null sink | 21.5 (21.5) | 29.9 (30.0) | — |
+| No detection, OBS sink | 21.5 (21.5) | 28.9 (30.0) | 29.9 (30.0) |
+| CPU, Gaussian, 1 face | 18.1 (21.3) | 21.2 (30.1) | 21.3 (30.0) |
+| CPU, pixelate, 1 face | 20.9 (21.5) | 20.7 (30.1) | 20.9 (30.0) |
+| CPU, Gaussian, 1 face, interval 2 | — | — | 23.0 (30.0) |
+| DirectML, Gaussian, 1 face | 21.0 (21.5) | 28.0 (30.0) | 29.9 (30.0) |
+| DirectML, pixelate, 1 face | 21.5 (21.5) | 29.7 (30.0) | 29.1 (30.0) |
+
+Before the fix the send interval was 46.4 ms in every configuration (three
+15.5 ms timer ticks); after it, 33.3 ms mean. Mean send cost fell from about
+5-6 ms to about 2.6 ms with NV12. The ffmpeg consumer received 301 frames in
+10 s (30.1 FPS); content changed at 29.7 FPS (DirectML, Gaussian) and 16.4 FPS
+(CPU, Gaussian, with the consumer itself loading the CPU). Colours read back
+through the NV12 path differed from the BGR path by 0.8 on average and at most
+5 of 255.
+
+Disabling ONNX Runtime thread spinning in the pipeline kept 21.4 unique FPS and
+cut process CPU from 4.49 to 3.51 cores, but in a standalone loop with 15 ms
+gaps it raised detection latency from 31.3 to 40.8 ms. It was not adopted.
+
+### Interpretation
+
+- The dominant loss was not detection: `Event.wait` rounds timeouts up to the
+  Windows timer tick, which capped every configuration at 21.5 FPS.
+- With pacing fixed, DirectML reaches the 30 FPS target. CPU-only output is
+  bound by SCRFD (36 ms) plus fit and anonymization (about 47 ms per frame under
+  contention), about 21 FPS, and lower when OBS competes for CPU.
+- Detection interval 2 helps only to 23 FPS because detection still runs
+  synchronously in the frame path.
+- With the whitelist on and no decision cache (the Stream tab default), each
+  visible face adds about 26 ms per detection frame; this was measured per stage,
+  not end to end.
+
+### Conclusion
+
+Adopted: deadline pacing with `time.sleep`, Condition hand-off from capture to
+processing, and an NV12 sink with one conversion per new frame. Remaining CPU
+levers are recorded as proposals in the 2026-09-28 development log entry.
+
+### Artifacts
+
+- Script: `benchmarks/virtual_camera_fps_benchmark.py`
+- Records: `artifacts/benchmarks/projectblur_vcam_fps_{base,fix1,fix2}-*_20260928T*.json`
+
+## EXP-008 — Virtual-camera consumer compatibility beyond OBS
+
+- Date: 2026-09-28
+- Status: Completed for the capture paths testable on the development machine;
+  named third-party applications not tested
+- Related decision: `DEC-009`
+- Inputs: synthetic frames published by `benchmarks/virtual_camera_fps_benchmark.py`
+  (`--provider none --sink obs`), 1280x720 at 30 FPS. No physical camera was
+  opened: browsers requested the OBS device by exact `deviceId`.
+- Machine: as `EXP-007`; OBS Studio 32.2.2 installed (not running), Windows
+  Camera app present, Discord 1.0.9259 installed.
+
+### Objective
+
+Confirm which kinds of applications, other than OBS Studio, can receive the
+ProjectBlur output through the OBS virtual camera.
+
+### Method
+
+- DirectShow: `ffmpeg -f dshow -list_devices` and a 10 s `ffmpeg -f dshow`
+  read; two `ffmpeg` readers at the same time for 8 s.
+- Windows Runtime / Media Foundation: `DeviceInformation.FindAllAsync(
+  DeviceClass.VideoCapture)` from Windows PowerShell 5.1, which lists what the
+  Windows Camera app and other WinRT applications can see.
+- Chromium: headless Microsoft Edge and Google Chrome driven over the DevTools
+  protocol; camera permission granted to a local test origin with
+  `Browser.grantPermissions`, then `enumerateDevices` and `getUserMedia` with the
+  OBS device's exact `deviceId`, counting `requestVideoFrameCallback` frames for
+  5 s.
+
+### Results
+
+| Capture path | Lists "OBS Virtual Camera" | Frames received |
+| --- | --- | --- |
+| DirectShow (`ffmpeg`) | Yes | 30.1 FPS (301 frames / 10 s) |
+| DirectShow, two readers at once | Yes | 30.1 FPS each (241 frames / 8 s) |
+| Microsoft Edge (headless) | Yes | 28.8 FPS delivered, 27.2 distinct; 1280x720 @ 30 |
+| Google Chrome (headless) | Yes | 29.8 FPS delivered, 27.6 distinct; 1280x720 @ 30 |
+| Windows Runtime / Media Foundation | **No** (only the physical webcam listed) | — |
+
+The producer published 28.9 unique FPS during the browser runs.
+
+### Interpretation
+
+- Applications that capture through DirectShow (OBS-type broadcasters such as
+  Streamlabs, XSplit, vMix; Zoom) or through Chromium (Chrome, Edge, Electron
+  apps such as Discord, WebView2 apps such as new Teams, and web meetings in
+  those browsers) should receive the stream. This is inferred from the capture
+  path; those applications were not run.
+- Applications limited to Windows Runtime / Media Foundation enumeration, such as
+  the Windows Camera app, cannot see the device. The retired native Media
+  Foundation camera (`DEC-006`) was the only ProjectBlur path that covered them.
+- Several consumers can read at once; there is still one producer.
+- Starting OBS Studio's own virtual camera while ProjectBlur publishes was not
+  tested.
+
+### Conclusion
+
+Compatibility beyond OBS is confirmed for DirectShow and Chromium consumers and
+ruled out for Media Foundation-only consumers. README and the Stream tab state
+this.
+
+### Artifacts
+
+- Scripts: `benchmarks/virtual_camera_fps_benchmark.py`; the ffmpeg, WinRT, and
+  DevTools probes were one-off commands recorded in the 2026-09-28 development
+  log entry.
+

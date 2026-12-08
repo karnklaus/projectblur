@@ -11,6 +11,7 @@ __all__ = [
     "Detection",
     "OpenVinoRetinaFaceDetector",
     "RetinaFaceDetector",
+    "SCRFDDetector",
     "YuNetDetector",
 ]
 
@@ -25,6 +26,10 @@ def __getattr__(name: str) -> Any:
         from .retinaface_detector import RetinaFaceDetector
 
         return RetinaFaceDetector
+    if name == "SCRFDDetector":
+        from .scrfd_detector import SCRFDDetector
+
+        return SCRFDDetector
     if name == "YuNetDetector":
         from .yunet_detector import YuNetDetector
 

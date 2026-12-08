@@ -1,0 +1,263 @@
+{
+  "sources_unchanged": true,
+  "source_sha256": {
+    "artifacts/benchmarks/detector_latency_repeat_2026-07-17_console.json": "e56f82f93add91ec5fe5fbd7830d7e60f02857b2180bad03bf7002467fa4fa92",
+    "artifacts/benchmarks/projectblur_detector_openvino_adapter_auto_20260716T191401.197728Z.json": "74e8e313b4f1a32b18d9075f40585598db99f171516f4f05878cc2b674f66e9b",
+    "artifacts/benchmarks/projectblur_detector_tensorflow_adapter_cpu_20260716T191407.639099Z.json": "e9813764dc2fc4730c7b018f87b06fc53e25bff5bc81bc0855c8d6c5d641fa5a",
+    "artifacts/benchmarks/projectblur_detector_yunet_adapter_cpu_20260716T191400.616166Z.json": "c449875ad40b2226aadbb0be85b30dfe304ed4a8eb52a898c591edbe95ebba59",
+    "artifacts/benchmarks/projectblur_onnx_retina_mv025_cpuexecutionprovider_20260916T093318.093725Z.json": "c91a81c77d12a69d0a54cb2720fff690dbeff4f41cd0ed5bf605c99ce85a7192",
+    "artifacts/benchmarks/projectblur_onnx_retina_mv025_dmlexecutionprovider_20260916T093321.075027Z.json": "57aa08c5643a96905b7c84ad4fe695f32cccb3388be7386c7cb1b412ca69d9b5",
+    "artifacts/benchmarks/projectblur_onnx_retina_mv050_cpuexecutionprovider_20260916T093327.797491Z.json": "ad5f83282c935041cee2c21507db01768815dae531731c08cb040548f4c65f00",
+    "artifacts/benchmarks/projectblur_onnx_retina_mv050_dmlexecutionprovider_20260916T093334.231884Z.json": "a8f14f9b84f0f244a529e6167ef3d858e4e96edff0256456b1ee1c03ffa0d6ea",
+    "artifacts/benchmarks/projectblur_onnx_retina_r50_cpuexecutionprovider_20260916T093338.671037Z.json": "f79d44a63680a9a546c35a217296d303ce4b7af5dc8400a6954a9a087a357bab",
+    "artifacts/benchmarks/projectblur_onnx_retina_r50_dmlexecutionprovider_20260916T093445.686884Z.json": "1a64e760b2a647e06bf049287864164ccc4b9eabcda7372e8445a039e248bc7f",
+    "artifacts/benchmarks/projectblur_onnx_scrfd10g_cpuexecutionprovider_20260916T093259.058183Z.json": "ffc210e44c2f1c97586fa9f308f4255f0d50cc755d62b79e67a30ea832e65df3",
+    "artifacts/benchmarks/projectblur_onnx_scrfd10g_dmlexecutionprovider_20260916T093313.611883Z.json": "d8681f54cc33e72dff41ab6a3b84cce17dc02a88a473c6eeb2dece9cf6fe35af",
+    "artifacts/benchmarks/projectblur_onnx_scrfd2.5g_cpuexecutionprovider_20260916T093250.532634Z.json": "a9835f2ae829fcd328038cf99961afb3730aeaa31b06a927f239f9bba3f9072d",
+    "artifacts/benchmarks/projectblur_onnx_scrfd2.5g_dmlexecutionprovider_20260916T093255.363737Z.json": "000b7bcac0a8ac992c4d360b1755750a0d9b50ab47891af136cd44943930a09f",
+    "artifacts/benchmarks/projectblur_onnx_scrfd2.5g_in320_cpuexecutionprovider_20260916T152408.326799Z.json": "37e0bf2538c313c5190796a2ab7d10235d04deef744be98274d7bddf79d54228",
+    "artifacts/benchmarks/projectblur_onnx_scrfd2.5g_in320_dmlexecutionprovider_20260916T152410.904879Z.json": "a1f662c6ff27f73e7ce533f6c938729a656712ad196c59a2eaf3297b95ce28df",
+    "artifacts/benchmarks/projectblur_onnx_scrfd2.5g_in480_cpuexecutionprovider_20260916T152416.751453Z.json": "ec00a4ba6c09b001854a35e80083c3e6724d7d86610ee68a50508b34859da3a4",
+    "artifacts/benchmarks/projectblur_onnx_scrfd2.5g_in480_dmlexecutionprovider_20260916T152418.991366Z.json": "31084fd430136548a3b61829f72abbbf58470585a11ee74dd312fa3b04921170",
+    "artifacts/benchmarks/projectblur_onnx_scrfd2.5g_in640_cpuexecutionprovider_20260916T152421.663846Z.json": "3b3f34c89ffbf4fae5d643923afee25e6392e280c9909a50939f6fa49a359334",
+    "artifacts/benchmarks/projectblur_onnx_scrfd2.5g_in640_dmlexecutionprovider_20260916T152425.839696Z.json": "6a1b0b185d5a73823c1434aadf30a7f3b5facfde8d8ddadec6caffbf83f8b86f",
+    "artifacts/benchmarks/projectblur_onnx_scrfd500m_cpuexecutionprovider_20260916T093241.343648Z.json": "f29ea70817892d3b09c8b644362a54cb525015cab1478d7e29a9d9b048736e10",
+    "artifacts/benchmarks/projectblur_onnx_scrfd500m_dmlexecutionprovider_20260916T093244.644564Z.json": "213d0eb4ac8414b7d20ba627505e86d93ddd911f130fcaadbb20867d224225cc",
+    "artifacts/benchmarks/projectblur_onnx_sface_cpuexecutionprovider_20260916T032532.333774Z.json": "82495460aefe4a8f10e27d1becb1b24203c688cfa06595d24f59cfeadb52e98e",
+    "artifacts/benchmarks/projectblur_onnx_sface_dmlexecutionprovider_20260916T032534.980611Z.json": "145a8437954d1c1051b8e6ecad694da4f8a36f381d8abfbe076218d100d60542",
+    "artifacts/benchmarks/projectblur_onnx_yunet_cpuexecutionprovider_20260916T032524.760486Z.json": "0810c7ea5a6e6c01e176f8dddd11a7a4b5257669716bbbeb54847471826081cc",
+    "artifacts/benchmarks/projectblur_onnx_yunet_cpuexecutionprovider_20260916T093233.018165Z.json": "84a47f9e264475f5eacb4639fab497aa492dfdf6481afc8b4d907691bdc0794c",
+    "artifacts/benchmarks/projectblur_onnx_yunet_dmlexecutionprovider_20260916T032526.781514Z.json": "47f3d8e78b57c92333bfdded2fc10b75a45f80a4eea16b63ee91f36ecb3e34fb",
+    "artifacts/benchmarks/projectblur_onnx_yunet_dmlexecutionprovider_20260916T093236.344683Z.json": "ab8a74888bf833fdf1dcd2cd2575dc273aa36bc657a2917cdc72d5c10c6f6eb1",
+    "artifacts/benchmarks/projectblur_vcam_fps_base-ceiling-null_20260928T015802.013688Z.json": "7922f9f0fc8ef987ea97334e7f0a80034986c5a236bf6d95e280aa32ff837b44",
+    "artifacts/benchmarks/projectblur_vcam_fps_base-ceiling-obs_20260928T015820.973945Z.json": "01ebb7b303f42977d4b9d76e1baa0dd1ac8c647826901711cf8f375618f6a964",
+    "artifacts/benchmarks/projectblur_vcam_fps_base-cpu-0face_20260928T015839.791671Z.json": "f65a549b75d9c65f3196e7a19e2ed37e443bfabcb911799a5ae0e7776a7cd9ec",
+    "artifacts/benchmarks/projectblur_vcam_fps_base-cpu-gauss1_20260928T015858.854629Z.json": "1c1dd081f8e58f67a218caaaa187cfe5372cf64726e74a11f08b0a8ec7c56781",
+    "artifacts/benchmarks/projectblur_vcam_fps_base-cpu-pix1_20260928T015917.870912Z.json": "c5d031e0d3e3f43e6cfb8a737fadd487f30409f70003096e9b1eb3b25a8bb56f",
+    "artifacts/benchmarks/projectblur_vcam_fps_base-gpu-gauss1_20260928T015936.905301Z.json": "ad82c005bb1ca109b87f7db9b4b4f806c216d357aadb71b68744f1a3aeddada8",
+    "artifacts/benchmarks/projectblur_vcam_fps_base-gpu-pix1_20260928T015956.843812Z.json": "d06f3819106fa7e2acdf05720a10db1e88eab669a618cdd3188ee737ed40ba41",
+    "artifacts/benchmarks/projectblur_vcam_fps_fix1-ceiling-null_20260928T020133.885762Z.json": "b806557612aea6ceaec87ce2b2be47f5157a5307a917d4e2df5226edea0d9930",
+    "artifacts/benchmarks/projectblur_vcam_fps_fix1-ceiling-obs_20260928T020152.709626Z.json": "6db688b69293e361cbd44722d0aa126eb76caef98d201a21f233113800a91a6e",
+    "artifacts/benchmarks/projectblur_vcam_fps_fix1-cpu-0face_20260928T020211.501880Z.json": "bf7a1d5c8ceaf00a9de43c9ecf412d0c582fee3fbe0d0709d361e3f48938e9d3",
+    "artifacts/benchmarks/projectblur_vcam_fps_fix1-cpu-gauss1_20260928T020230.601682Z.json": "a3baec2ca4cb82dec69edc92069f913f0bae4d4b818a5689a0cbf966ed0d4221",
+    "artifacts/benchmarks/projectblur_vcam_fps_fix1-cpu-pix1_20260928T020249.671452Z.json": "7fc5b92257a7464c347707c39a1ec955dbcd15f4f54bd7f242be64102e7d4917",
+    "artifacts/benchmarks/projectblur_vcam_fps_fix1-gpu-gauss1_20260928T020308.738327Z.json": "f8296f1940df7684ff615322cbab8cd6df2365c8255522cd0549dc0c989f6eee",
+    "artifacts/benchmarks/projectblur_vcam_fps_fix1-gpu-pix1_20260928T020328.704640Z.json": "8c6925c0d1b96289aa24115f99b315df317bf55df62202b0afc72df5e7aa87df",
+    "artifacts/benchmarks/projectblur_vcam_fps_fix2-ceiling-obs_20260928T020702.919682Z.json": "7875cbedbfebb665f8691bd947186e485bc379735a69dee9bd4f702e5072189a",
+    "artifacts/benchmarks/projectblur_vcam_fps_fix2-cpu-0face_20260928T020721.749518Z.json": "fa44556d062b946bc4be7e79d5ef88e414b3ba3a4702cb72d31e71f403d2cbd9",
+    "artifacts/benchmarks/projectblur_vcam_fps_fix2-cpu-gauss1-int2_20260928T020818.910521Z.json": "ca2f58ee0e72d431a8cccf4b19c28450e55ddc9a03af5bf278d7ac97de4b8f91",
+    "artifacts/benchmarks/projectblur_vcam_fps_fix2-cpu-gauss1_20260928T020740.804973Z.json": "7b37884d4487e53c182427dbfb69c31d48ae64e9fe23e03ab7203c64932e6348",
+    "artifacts/benchmarks/projectblur_vcam_fps_fix2-cpu-pix1_20260928T020759.880962Z.json": "3a0d69fddf57e017e3cdca7a71b45b0c5919276457b3441ddd55110031bfa97a",
+    "artifacts/benchmarks/projectblur_vcam_fps_fix2-gpu-gauss1_20260928T020838.091654Z.json": "62176ad16fc7d062117f63e844624ca431e7adc91ec96f700fbc146ad49918a2",
+    "artifacts/benchmarks/projectblur_vcam_fps_fix2-gpu-pix1_20260928T020858.135833Z.json": "e5db60742d528dd5be67bf74db9deb097722292c42c85710ae5eeeacd9d804b1",
+    "artifacts/benchmarks/projectblur_virtual_camera_1080p_2026-07-16.json": "11386393469d4b26ba4fbd36851ebe7eb7234e64f40a619a8ba3fbd03be1d1fb",
+    "artifacts/benchmarks/projectblur_virtual_camera_1280x720_30fps_20260716T191552.660919Z.json": "a8a7e1b4b27a79df4f7e0cd98e2cd849dfb6222ee06a6dc049e77f9b1aae13bf",
+    "artifacts/benchmarks/projectblur_virtual_camera_720p_2026-07-16.json": "bba248ed0d9890c1b6742ca36e308310753c99f78f809ed05d5dae6df2f799c0",
+    "artifacts/benchmarks/projectblur_widerface_scrfd_det_10g_edge640_full.json": "28d6a174bc37e74fcc08bb38ee5e0eabc34eb652ed927986ce2652b246af1d5d",
+    "artifacts/benchmarks/projectblur_widerface_scrfd_det_2.5g_edge640_full.json": "1604bee26e1aeaf82830ab50b303c506266ba4a51da4f90f5015fc33c06cc48e",
+    "artifacts/benchmarks/projectblur_widerface_scrfd_det_2.5g_in320_full.json": "a5b55429c0dda57d6d3c25fd2b27aa343c5f01bc5b6df3db4e9bdfb8c9d8d8a4",
+    "artifacts/benchmarks/projectblur_widerface_scrfd_det_2.5g_in480_full.json": "b939eb6c9459c744e1d210192882fd2477a250c4205dcca873f59b09f826b0fb",
+    "artifacts/benchmarks/projectblur_widerface_scrfd_det_2.5g_in640_full.json": "a43cc75090fe08dec8573ead482ea88b881eb3629f0a2481501fbabdc8c4c0c5",
+    "artifacts/benchmarks/projectblur_widerface_scrfd_det_500m_edge640_full.json": "5469ddc7a2b49f7f7ccbba03ebfc299d85923ebcfba8f02b91b59974516bafe9",
+    "artifacts/benchmarks/projectblur_widerface_yunet_edge640_full.json": "f5cf4d83837d5f1418d76bc7040c6f1347f360c9579c84011ed347df571ad328",
+    "artifacts/benchmarks/retinaface_openvino_trial_2026-07-14.json": "a060bb2e3bbac4c2a147dddd14e72f20fc0cd974d14cba3f921a00392188dedf",
+    "artifacts/benchmarks/retinaface_tensorflow_live_baseline_2026-07-14.json": "942f5e31b238d9e50617b37903d6b3715d70538486a10c7f57e0a62782076b08",
+    "artifacts/benchmarks/yunet_trial_2026-07-14.json": "59ae42f39d7e06c03c2148ead0c6a0549d01310e5f7dc34238356889bc6f9157",
+    "artifacts/charts/.gitkeep": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+    "artifacts/charts/detector_pareto_recall_vs_latency.csv": "b3a0597ed8152e4c6dda9e5c33ef2ddc42c0841f72b9c6d6c4066ed914e6e4f0",
+    "artifacts/charts/scrfd2.5g_recall_vs_resolution.csv": "09cb6a88b3e55193827e8fbef669fdde04403d8fcb101f5d61111f8f9f96b52b",
+    "perf-report/PERFORMANCE_REPORT.md": "57cece79f7bc04844af8b81d9d16149f2e0c3927ec1ff5ca0cdc855b362e24ba",
+    "perf-report/results.json": "1e8c0aa7b8fe25cfd331024eb5582e67966923cc11af2549050316d496648ab6"
+  },
+  "benchmarks_rerun": false,
+  "plot_data": {
+    "detectors": [
+      [
+        "YuNet",
+        0.4221,
+        0.7221,
+        0.2323,
+        27.2974,
+        15.073
+      ],
+      [
+        "SCRFD-500m",
+        0.3824,
+        0.888,
+        0.1854,
+        31.9863,
+        21.2521
+      ],
+      [
+        "SCRFD-2.5g",
+        0.4371,
+        0.8956,
+        0.2422,
+        64.3717,
+        12.4015
+      ],
+      [
+        "SCRFD-10g",
+        0.4945,
+        0.8921,
+        0.3074,
+        235.9801,
+        21.5137
+      ]
+    ],
+    "resolution": [
+      [
+        320,
+        0.2436,
+        0.0334,
+        82.031,
+        119.025
+      ],
+      [
+        480,
+        0.3532,
+        0.1355,
+        40.334,
+        125.407
+      ],
+      [
+        640,
+        0.442,
+        0.249,
+        17.164,
+        98.977
+      ]
+    ],
+    "vcam": [
+      [
+        "fix2-ceiling-obs",
+        "none",
+        "gaussian",
+        29.93,
+        6.18,
+        9.0
+      ],
+      [
+        "fix2-cpu-0face",
+        "cpu",
+        "gaussian",
+        20.87,
+        47.37,
+        75.5
+      ],
+      [
+        "fix2-cpu-gauss1-int2",
+        "cpu",
+        "gaussian",
+        22.99,
+        32.33,
+        69.26
+      ],
+      [
+        "fix2-cpu-gauss1",
+        "cpu",
+        "gaussian",
+        21.26,
+        46.46,
+        52.98
+      ],
+      [
+        "fix2-cpu-pix1",
+        "cpu",
+        "pixelate",
+        20.93,
+        47.17,
+        78.96
+      ],
+      [
+        "fix2-gpu-gauss1",
+        "gpu",
+        "gaussian",
+        29.93,
+        30.53,
+        33.73
+      ],
+      [
+        "fix2-gpu-pix1",
+        "gpu",
+        "pixelate",
+        29.13,
+        29.23,
+        40.6
+      ]
+    ]
+  },
+  "png_validation": {
+    "detector_accuracy_latency.png": {
+      "pixels": [
+        2160,
+        1350
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ]
+    },
+    "detector_accuracy_directml_latency.png": {
+      "pixels": [
+        2160,
+        1350
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ]
+    },
+    "scrfd_resolution_tradeoff.png": {
+      "pixels": [
+        2160,
+        2100
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ]
+    },
+    "virtual_camera_performance.png": {
+      "pixels": [
+        2160,
+        2460
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ]
+    },
+    "detector_benchmark_summary.png": {
+      "pixels": [
+        2160,
+        750
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ]
+    },
+    "virtual_camera_benchmark_summary.png": {
+      "pixels": [
+        2160,
+        1020
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ]
+    }
+  },
+  "outputs_sha256": {
+    "detector_accuracy_latency.png": "ee4b6f4bfb203cba6bf86a08877fa1f56d10e2bb24910a63d10b1f4d0b6e2bbc",
+    "detector_accuracy_directml_latency.png": "194b8f00f76d9d293a8de6ecd2756d220ba0697ec369d01800ad741d7f1aa311",
+    "scrfd_resolution_tradeoff.png": "7e2f05aca9d88fae598c84247baaccbf26fca0f00852f3b8e8eaf38c8207ba65",
+    "virtual_camera_performance.png": "41cd6925a10b582b57f304cadb9d34ea50fd7d10846e1452816e1ab16c24ca09",
+    "detector_benchmark_summary.csv": "8883994fcf11a1f02b563d3598a45a8a4f57878cf8152bad9be70b52b12398d8",
+    "detector_benchmark_summary.png": "cc0218254822b2116784499344fbbe10a3acd37dcbb04d1c7d54d7f052fd3bf0",
+    "virtual_camera_benchmark_summary.csv": "0ff4e86d786e26d77a25b5b4c1798a69efba6a4096b11956dbefd9d93d15569a",
+    "virtual_camera_benchmark_summary.png": "80cdc0233dcaa337bb80ba2aabde26db7e9a4346776e25b137a978c596c19329",
+    "BENCHMARK_SOURCES.md": "138e49bc3587487a7b862b367e62044537675ab298eb9367fe6fb1aa1e1b63ac"
+  }
+}

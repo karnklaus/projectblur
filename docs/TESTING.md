@@ -39,7 +39,11 @@ PYTHONPATH=src python -m unittest discover -s tests -t . -p 'test_*.py' -v
 ```
 
 Relevant suites can be run by changing `-s tests` to `tests/detection`,
-`tests/anonymization`, or `tests/web`.
+`tests/anonymization`, `tests/pipeline`, `tests/whitelist`, or `tests/web`.
+
+`tests/pipeline` covers full-resolution anonymization and virtual-camera
+publishing. It uses a recording sink and fake sources, so it needs no
+virtual-camera driver, webcam, screen, or model.
 
 ## Syntax Validation
 

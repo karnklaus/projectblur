@@ -1,18 +1,30 @@
-"""Frame-processing and transport primitives for live ProjectBlur outputs."""
+"""Frame-processing and output primitives for live ProjectBlur streams."""
 
-from .frame_bridge import (
-    BGRA32,
-    FramePublisher,
-    FrameSubscriber,
-    PublishedFrame,
-)
 from .high_resolution import HighResolutionResult, anonymize_high_resolution_frame
+from .virtual_camera import (
+    DEFAULT_OUTPUT_HEIGHT,
+    DEFAULT_OUTPUT_WIDTH,
+    DEFAULT_TARGET_FPS,
+    AnonymizationSettings,
+    LatestFrameCapture,
+    PublishStatistics,
+    PyVirtualCamSink,
+    VirtualCameraSink,
+    fit_to_output,
+    publish_anonymized_stream,
+)
 
 __all__ = [
-    "BGRA32",
-    "FramePublisher",
-    "FrameSubscriber",
+    "DEFAULT_OUTPUT_HEIGHT",
+    "DEFAULT_OUTPUT_WIDTH",
+    "DEFAULT_TARGET_FPS",
+    "AnonymizationSettings",
     "HighResolutionResult",
-    "PublishedFrame",
+    "LatestFrameCapture",
+    "PublishStatistics",
+    "PyVirtualCamSink",
+    "VirtualCameraSink",
     "anonymize_high_resolution_frame",
+    "fit_to_output",
+    "publish_anonymized_stream",
 ]

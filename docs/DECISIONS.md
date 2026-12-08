@@ -304,7 +304,9 @@ No detector failure triggers a silent fallback.
 
 ### Superseded By
 
-None.
+`DEC-011` supersedes the default-detector choice: the production default is now
+SCRFD-2.5g, selected by `EXP-006`. YuNet remains available as a fallback/legacy
+backend, but is no longer the shipped detector.
 
 ## DEC-006 — Use a ProjectBlur-owned Windows 11 Media Foundation virtual camera
 
@@ -520,6 +522,463 @@ and ProjectBlur COM registration without changing the FastAPI prototype.
 - Removal leaves neither the camera device nor ProjectBlur CLSID registered.
 - Target application compatibility and release-signature validation remain
   required before release.
+
+### Superseded By
+
+None.
+
+## DEC-009 — Publish the virtual camera through pyvirtualcam and let OBS stream
+
+- Date: 2026-08-30
+- Status: Accepted and implemented
+- Related modules: `src/projectblur/pipeline`, `src/projectblur/ingestion`,
+  `src/projectblur/web`, `src/projectblur/virtual_camera_cli.py`
+- Supersedes: the native Media Foundation output of `DEC-006` and `DEC-008`,
+  which the 2026-08-26 removal entry in `docs/DEVELOPMENT_LOG.md` had already
+  deleted
+
+### Context
+
+ProjectBlur had no live-stream output after the 2026-08-26 removal: only the
+browser preview produced anonymized video, and it is visible solely inside the
+ProjectBlur page. The product requirement is that a user can broadcast an
+anonymized camera or screen.
+
+Three routes were compared with the user. Pushing RTMP from ProjectBlur would
+put the user's stream key inside this application and add continuous H.264
+encoding on top of a CPU path that is already the bottleneck. Serving WebRTC or
+HLS would require operating a media server. Rebuilding the native Windows Media
+Foundation source of `DEC-006` would reintroduce a C++ COM component, an
+elevated installer, and an unsigned DLL, for one operating system.
+
+`DEC-006` had explicitly rejected depending on OBS. The user has since chosen
+to depend on it: OBS Studio is the streaming application, so its virtual-camera
+driver is already present on the target machine and its stream key handling is
+already trusted by the user. That changes the constraint the earlier decision
+was made under.
+
+### Decision
+
+Publish anonymized frames into a system virtual camera through `pyvirtualcam`,
+and let a separate application do the broadcasting. ProjectBlur never holds a
+stream URL, stream key, or platform credential.
+
+Restore the removed `ingestion` and `high_resolution` modules unchanged, and
+replace the deleted shared-memory publisher with a `VirtualCameraSink` protocol
+plus a `pyvirtualcam` adapter. Do not ship a driver: `pyvirtualcam` writes into
+one another product installed, OBS Studio's on Windows or `v4l2loopback` on
+Linux. Expose the run through both a Stream tab backed by `/api/stream` and
+`projectblur.virtual_camera_cli`, and allow one active run at a time.
+
+Extend `anonymize_high_resolution_frame` with the whitelist, and move
+`WhitelistPolicy` from `projectblur.web.processing` into
+`projectblur.whitelist` so a non-web capture path can name it without depending
+on the delivery layer. The opt-in default stays off, matching the browser view.
+
+### Benefits and Trade-offs
+
+- No native code, no installer, no elevation, no code-signing pipeline; the
+  feature is pure Python and works on Windows, Linux, and macOS.
+- The same output serves conferencing applications, not only OBS.
+- Anonymization happens before the frame leaves the process, and a detection
+  failure publishes black rather than the source frame.
+- Verified on this machine: a solid-red test frame published through
+  `PyVirtualCamSink` read back from the OBS Virtual Camera DirectShow device as
+  `B=0 G=0 R=253`, proving the sink reaches a consumer application.
+- ProjectBlur no longer owns its camera device: the driver, its name, and its
+  availability belong to another product, and if the user has not installed one
+  the feature cannot start.
+- `pyvirtualcam` is GPL-2.0 while ProjectBlur is MIT. It is an optional
+  `virtualcam` extra rather than a default dependency, and whether a
+  distributed build may bundle it is an unresolved licence question.
+- Capture and inference now run in the ProjectBlur process alongside the web
+  server, so CPU contention between the browser preview and a published stream
+  is possible and unmeasured.
+- Throughput is below the 30 FPS target on the development machine and is not
+  yet measured reproducibly.
+
+### Migration and Rollback
+
+`pip install -r requirements.txt` adds `mss` and `pyvirtualcam`. No existing
+endpoint, detector adapter, or browser behaviour changes; the Stream tab is
+additive and starts stopped. `WhitelistPolicy` moved but is still importable
+from `projectblur.web.processing`.
+
+Roll back by not starting a run: every other path is unaffected. Removing the
+feature means deleting `pipeline/virtual_camera.py`, `pipeline/session.py`,
+`virtual_camera_cli.py`, the `/api/stream` endpoints, and the Stream tab;
+`ingestion` and `high_resolution` would then have no caller again.
+
+### Validation Criteria
+
+- Offline tests prove the publisher sends BGR frames, republishes the last
+  frame while a source stalls, publishes black instead of an unprocessed frame
+  when detection fails, and passes the whitelist through to anonymization.
+- Offline tests prove an unmatched, unevaluated, or failing whitelist stage
+  still anonymizes the face.
+- A consumer application reads the published frames from the device.
+- Reproducible throughput measurement with authorized inputs remains required
+  before any performance claim, and detector accuracy on real faces remains
+  unmeasured, so this path carries no validated privacy guarantee yet.
+
+### Superseded By
+
+None.
+
+## DEC-010 — Standardize production inference on ONNX Runtime with selectable execution providers
+
+- Date: 2026-09-15
+- Status: Proposed; pending `EXP-006` evidence and a production-detector selection
+- Related modules: `src/projectblur/detection`, `src/projectblur/pipeline`,
+  `src/projectblur/desktop.py`
+- Related decisions: refines `DEC-001` (the adapter boundary is preserved);
+  relates to `DEC-003`, `DEC-004`, `DEC-005` (prototype detector/runtime trials)
+- Related experiment: `EXP-006`
+
+### Context
+
+ProjectBlur is an open-source desktop application that end users run on their
+own, highly varied hardware, from CPU-only laptops to desktops with a discrete
+GPU. The product priorities for face detection are, in order, detection recall
+(a missed face is an unblurred face and a PDPA leak), avoidance of dropped or
+stale frames, and sustained live-stream FPS. The current code reaches detectors
+through two different runtimes: OpenCV `dnn` for YuNet and OpenVINO for
+RetinaFace. Neither exposes a portable, user-selectable CPU/GPU execution path
+that works across consumer GPU vendors without a heavy, vendor-specific install.
+
+### Options Considered
+
+1. Keep per-detector runtimes (OpenCV `dnn`, OpenVINO) and add GPU support case
+   by case.
+2. Standardize on OpenVINO with `device="AUTO"` for CPU/GPU selection.
+3. Standardize production inference on ONNX Runtime (ORT) with selectable
+   execution providers: CPU, and DirectML for GPU on Windows; keep candidate
+   models in ONNX behind the existing `DEC-001` adapter boundary.
+
+### Decision
+
+Adopt ONNX Runtime as the production inference runtime and keep every candidate
+detector in ONNX format behind a ProjectBlur-owned adapter (`DEC-001`
+preserved). Expose an execution-provider setting with three values: `Auto`
+(default), `CPU`, and `GPU`. `Auto` selects the best provider ORT reports as
+available on the machine; an explicit value overrides it. Provider selection is
+fail-safe: if a GPU provider fails to initialize or fails at run time, the
+detector falls back to CPU and the run continues, because stopping detection
+would leave faces unblurred. Target DirectML as the primary GPU provider on
+Windows so any vendor's GPU (NVIDIA, AMD, Intel) works without a CUDA/cuDNN
+install; treat CUDA and TensorRT as out of scope for the default build. This is
+a proposed direction, not an accepted production detector: the specific model is
+selected only by `EXP-006`.
+
+### Rationale
+
+- One runtime removes duplicate code paths and makes the `EXP-006` model
+  comparison fair, because every candidate runs through the same executor with
+  the same thread controls.
+- DirectML gives portable GPU acceleration across consumer GPU vendors on
+  Windows with a far smaller and simpler install than CUDA, matching an
+  open-source app that runs on machines ProjectBlur does not control.
+- ONNX Runtime is MIT-licensed, consistent with ProjectBlur's MIT licence,
+  unlike the GPL `pyvirtualcam` output path (`DEC-009`).
+- Auto-detect with fail-safe fallback preserves the fail-closed behavior the
+  project already requires.
+
+### Consequences
+
+#### Positive
+
+- Portable CPU/GPU selection from one setting, across GPU vendors on Windows.
+- Fair, single-runtime model benchmarking for `EXP-006`.
+- An MIT-licensed inference dependency.
+
+#### Negative
+
+- Adds an `onnxruntime` / `onnxruntime-directml` dependency and a provider
+  abstraction to maintain.
+- Candidate models must be available or convertible to ONNX; YuNet currently
+  runs through OpenCV `dnn` and would move to ORT for the production path.
+- DirectML throughput and numerical parity across GPUs are unverified and must
+  be measured, not assumed.
+- CUDA and TensorRT users get no vendor-optimized path in the default build.
+
+### Validation Criteria
+
+- `EXP-006` reports recall (privacy-critical) and latency/FPS per candidate
+  model, per hardware tier, and per execution provider under identical thread
+  settings.
+- Unit and functional tests prove `Auto` selects an available provider, an
+  explicit provider is honored, and a failed GPU provider falls back to CPU
+  without leaving a detected face unblurred.
+- Detections are equivalent within a documented tolerance across CPU and GPU
+  providers for the selected model.
+- The added runtime's licence and install size are recorded before any
+  distributed build bundles it.
+
+### Superseded By
+
+None.
+
+## DEC-011 — Ship a single validated detection model with an operational "lightweight" definition
+
+- Date: 2026-09-16
+- Status: Accepted (positioning and scope); the specific model identity is chosen
+  by `EXP-006` / Phase 3
+- Related modules: `src/projectblur/detection`, `src/projectblur/inference`,
+  `src/projectblur/web`, `MASTER_PLAN.md`, `PROJECT_CONTEXT.md`
+- Related decision: relates to `DEC-010` (ONNX Runtime + EP); will supersede
+  `DEC-005`'s prototype default when the production model is chosen
+- Related experiment: `EXP-006`
+
+### Context
+
+ProjectBlur is an open-source, on-device, PDPA face-anonymization desktop app
+that runs on users' own heterogeneous hardware. Two positioning questions arose:
+(1) can the project still be called "lightweight" if the chosen detector is more
+accurate and therefore heavier, and (2) should end users be able to choose the
+detection model. "Lightweight" was being used loosely, and exposing a raw model
+choice risks privacy — a user could pick a weak detector and silently leak faces
+— alongside a larger install and a per-model validation and licence burden.
+
+### Options Considered
+
+1. Ship multiple detectors and let the user pick (a manual model dropdown).
+2. Ship a small curated set exposed as presets (Fast / Balanced / Accurate).
+3. Ship exactly one validated detection model, with no user-facing model choice;
+   expose only privacy-safe quality knobs (execution provider, detection
+   resolution, detection interval).
+
+### Decision
+
+Ship exactly one validated detection model (option 3). The model is selected by
+evidence in `EXP-006` (recall-first). End users do not choose the detector.
+User-facing tuning is limited to knobs that do not silently weaken privacy:
+execution provider (Auto/CPU/GPU via `DEC-010`), detection input resolution, and
+detection interval; each defaults to the safe setting and fails closed.
+
+Define "lightweight" operationally as a system/deployment property, not "the
+smallest possible model":
+
+- runs fully on-device with no cloud or server;
+- the base install (without the optional GPU and virtual-camera extras) stays
+  small and dependency-light;
+- meets a CPU-only baseline throughput target on a modest 4-core laptop
+  (Tier A) at the default detection resolution — the exact FPS, RAM, and install
+  size thresholds are fixed in Phase 3 once the model is chosen;
+- scales up in accuracy and FPS on capable hardware through the execution
+  provider and resolution knobs, never requiring a GPU for correct operation.
+
+The reference class for "lightweight" is a local desktop tool versus a
+cloud/GPU-server anonymization pipeline.
+
+### Rationale
+
+- A single validated model keeps the install small (honouring "lightweight" in
+  the footprint sense), bounds the decode/adapter and licence surface, and gives
+  one recall number to defend in the thesis.
+- Removing user model choice removes a privacy foot-gun: no configuration can
+  silently drop below the validated recall.
+- Accuracy (recall) stays the primary objective; "lightweight" becomes a
+  measurable constraint and the model choice becomes a documented Pareto decision
+  rather than a contradiction.
+- Resolution, interval, and execution provider remain as tuning that trades FPS
+  for detail without changing the detector or its validated behaviour.
+
+### Consequences
+
+#### Positive
+
+- Small, predictable install; one model to validate, licence-check, and document.
+- Privacy-first by construction: the shipped operating point is the validated one.
+- Clear, defensible thesis positioning: on-device, lightweight by baseline,
+  accuracy tuned by hardware.
+
+#### Negative
+
+- Users with powerful GPUs cannot opt into a heavier, more accurate detector.
+- The single choice must be re-evaluated if the use case or evidence changes;
+  swapping it is a new decision, not a runtime toggle.
+- "Lightweight" now requires stated thresholds and measurement, not a bare label.
+- **Licence note (decision 2026-09-17: accepted/deferred):** the selected
+  SCRFD-2.5g weights are InsightFace pretrained models, distributed for
+  **non-commercial research use only**. This is within licence for the thesis
+  (itself non-commercial research), so the project proceeds with SCRFD-2.5g and
+  does not treat this as a current blocker. It becomes a blocker only for a
+  **public or commercial redistribution** of a bundled build, which would then
+  require one of: a redistributable/commercial licence, retraining or sourcing
+  equivalent weights under a permissive licence, downloading the weights at first
+  run with clear licence consent, or falling back to a permissively licensed
+  detector (e.g. YuNet) for the distributed default. Tracked in `MASTER_PLAN.md`
+  Phase 7.
+
+### Validation Criteria
+
+- `EXP-006` produces recall (by size/split) and speed per candidate; the selected
+  model has the highest small-face recall within the CPU-baseline latency budget.
+- Base install size, CPU-only baseline FPS, and RAM are measured and recorded
+  against the operational definition before any "lightweight" claim ships.
+- No user-facing setting can select a different detector; execution provider,
+  resolution, and interval each default to the safe value and fail closed.
+
+### Selected Model (2026-09-16)
+
+`EXP-006` selected **SCRFD-2.5g** (`models/insightface/det_2.5g.onnx`, through
+`src/projectblur/detection/scrfd_detector.py`) as the single production detector,
+replacing the YuNet prototype default of `DEC-005`. On the WIDER FACE validation
+set at 640 px it beats YuNet on recall and precision at every operating point
+(small-face recall 0.242 vs 0.232 at confidence 0.50, and 0.395 vs 0.293 at
+0.30) and is the fastest candidate on DirectML (12.4 ms, ~80 FPS).
+
+Caveat recorded against the "lightweight" definition: SCRFD-2.5g is ~64 ms on the
+Tier B CPU at 640 px (~15 FPS), so the CPU-only baseline does not reach 30 FPS at
+that resolution. The CPU baseline must therefore ship with a reduced default
+detection resolution and/or detection interval, and those defaults with their
+measured recall/FPS must be fixed before any "lightweight" claim ships (a
+recall-versus-resolution sweep is the immediate follow-up). SCRFD-10g had higher
+recall but ~236 ms on CPU effectively requires a GPU, conflicting with the
+CPU-only Tier A target; SCRFD-500m met the CPU budget but had weaker small-face
+recall than YuNet at confidence 0.50.
+
+CPU-baseline follow-up (resolved 2026-09-16): the recall-versus-resolution sweep
+sets SCRFD-2.5g's default inference size to **480 px on the CPU-only baseline**
+(40 FPS on Tier B, small-face recall 0.256 at confidence 0.30) and **640 px on
+the DirectML/GPU path** (99 FPS, small-face recall 0.408). Input 320 was rejected
+because small-face recall collapses (0.093). The model is unchanged; only its
+input size scales with the execution provider, which satisfies the "lightweight"
+CPU-baseline requirement while giving GPU users the higher recall. See `EXP-006`.
+
+### Superseded By
+
+None.
+
+## DEC-012 — Stabilize live browser masks and fail closed when detection stops
+
+- Date: 2026-09-28
+- Status: Accepted and implemented for the browser live view (Main tab)
+- Related modules: `frontend/src/lib/views/LiveView.svelte`,
+  `frontend/src/lib/state.svelte.ts`, `src/projectblur/web`, `tests/web`
+- Complements: `DEC-007` (response contract unchanged)
+
+### Context
+
+The live view drew the latest `/api/detect` boxes as-is. A missed detection
+removed a face's mask for a whole detection round, box jitter was visible, and
+before the first response or during a detector outage the raw frame was shown.
+`DEC-007` lists fail-closed rendering as required before production. Operators
+also had no way to trade false blurs against missed faces without restarting
+the backend with a different detector threshold.
+
+### Decision
+
+- Keep faces as client-side tracks in normalized coordinates, matched to new
+  boxes by IoU (>= 0.3). This is a lightweight matcher, not the planned
+  ByteTrack/SORT integration.
+- Smooth matched tracks asymmetrically: an edge moves outward to the new
+  detection immediately and inward by an EMA (`smoothing`, capped at 0.8). A
+  mask is therefore never smaller than the newest detection.
+- Keep unmatched tracks for `lingerMs` (default 500 ms). Tracks expire only on a
+  successful detection round, so an outage keeps the last masks as before.
+- Fail-safe (default on): when no detection has succeeded yet, or none for
+  2000 ms, render the whole frame reduced to a 32 px long edge with a notice.
+- Mask shape (rectangle, rounded, ellipse) is visual only: the ellipse
+  circumscribes the detected box and the rounded rectangle grows so its corner
+  arcs pass through the padded box's corners.
+- `/api/detect` accepts an optional `min_confidence` form field (default 0,
+  meaning the detector's own threshold). Filtering happens on the server before
+  whitelist matching; the response still carries no confidence scores.
+
+### Benefits and Trade-offs
+
+- A single missed detection no longer exposes a face; masks jitter less.
+- Linger and outward snapping can briefly mask background where a face was.
+- Smoothing makes a moving face's mask elongate in the direction of motion.
+- Fail-safe hides the frame during model warm-up and whenever a detection
+  round takes longer than 2000 ms, which can flicker on very slow hardware.
+- `min_confidence` above the detector threshold reduces false blurs but can
+  miss real faces; values below the detector threshold have no effect.
+- These controls apply to the browser live view only; the video file and
+  virtual-camera paths are unchanged.
+
+### Migration and Rollback
+
+Defaults keep behavior close to before except that fail-safe is on. Rollback:
+set `smoothing` and `lingerMs` to 0 and disable fail-safe in the UI, or revert
+`LiveView.svelte`. Omitting `min_confidence` keeps the previous endpoint
+behavior, so older clients are unaffected.
+
+### Validation Criteria
+
+- Unit tests prove `min_confidence` drops weak detections before whitelist
+  matching and that `/api/detect` still omits confidence data.
+- `svelte-check` and the production build pass.
+- A synthetic (no-face) screen source shows the fail-safe frame before the first
+  detection and after 2000 ms of simulated detect failures, and the normal
+  frame after recovery.
+- Still required: authorized camera trials for mask alignment, linger, and
+  smoothing on moving faces.
+
+### Superseded By
+
+None.
+
+## DEC-013 — Live-view emoji method, snapshots, presets, and remembered settings
+
+- Date: 2026-09-28
+- Status: Accepted and implemented for the browser/desktop UI
+- Related modules: `frontend/src/lib`, `src/projectblur/desktop.py`
+- Complements: `DEC-012`
+
+### Context
+
+Operators asked for a friendlier anonymization style, a way to save an
+anonymized still, one-click setting bundles, and settings that survive a
+restart. A central configuration system is still planned (`TASKS.md`); the theme was
+already stored in browser `localStorage`. pywebview blocks downloads by
+default, so `<a download>` (already used by the Video tab) did nothing in the
+packaged desktop app.
+
+### Decision
+
+- Add `emoji` as a fourth `Method`. The live view pixelates the face region to
+  at most 6 blocks across first, then draws the sticker on top, so transparent
+  glyph edges never reveal the face. Server paths (video file, virtual camera)
+  have no sticker renderer and receive `pixelate` instead; the Video and Stream
+  selects label this explicitly.
+- Snapshot saves the current output canvas as PNG through a browser download.
+  It is refused while "Hold to show original" is active, so it never saves the
+  unmasked frame.
+- Four built-in presets (Balanced = defaults, Maximum privacy, Fast, Friendly ·
+  emoji) set anonymization, detection, and tracking values only. None disables
+  the fail-safe. The Preset control shows "Custom" when no preset matches.
+- Persist all UI settings in `localStorage` (`projectblur-settings`). On load,
+  each saved value is accepted only if it has the default's type (and is in the
+  allowed list for enum-like settings); anything else falls back to the
+  default. Settings → "Reset all settings" restores defaults.
+- Set `webview.settings["ALLOW_DOWNLOADS"] = True` in the desktop launcher.
+
+### Benefits and Trade-offs
+
+- A snapshot or a whitelisted face in it is a new file on disk that the user
+  must handle under their own PDPA obligations; the app does not track it.
+- Persisted settings include `whitelistEnabled` and `failSafe`, so a user who
+  turns the whitelist on or the fail-safe off keeps that choice on next launch.
+- `localStorage` is per WebView2/browser profile, not a project configuration
+  file; it should migrate when the planned configuration system lands.
+- Emoji appearance depends on the platform's emoji font.
+
+### Migration and Rollback
+
+A missing or corrupt saved entry loads defaults. Rollback: revert the frontend
+changes (the saved key is then ignored) and remove the `ALLOW_DOWNLOADS` line.
+
+### Validation Criteria
+
+- `svelte-check` and the production build pass; full Python suite passes.
+- Browser run: presets apply and show "Custom" after an edit; settings survive
+  reload; invalid saved values fall back to defaults; with a synthetic source
+  and a fake detection box, the emoji method left no original pixels inside the
+  box and Snapshot produced a 640x360 PNG.
+- Still required: snapshot download in the packaged desktop app, and real-face
+  checks of the emoji method.
 
 ### Superseded By
 

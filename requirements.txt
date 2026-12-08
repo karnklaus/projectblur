@@ -1,5 +1,21 @@
 fastapi
+# Screen ingestion for the virtual-camera publisher (MIT).
+mss
+# Fast DXGI screen capture (MIT, Windows only). ~150x faster than mss on 1080p;
+# ScreenSource prefers it and falls back to mss when it is absent.
+dxcam; sys_platform == "win32"
 opencv-python
+# Inference runtime (DEC-010). onnxruntime-directml bundles the CPU and DirectML
+# execution providers on Windows; other platforms use the standard CPU wheel.
+# MIT licence. Never install both variants — they share the `onnxruntime` import
+# name and conflict.
+onnxruntime-directml; sys_platform == "win32"
+onnxruntime; sys_platform != "win32"
 openvino==2026.2.1
 python-multipart
+# Virtual-camera output. GPL-2.0, unlike ProjectBlur's own MIT licence: it is
+# an optional extra in pyproject.toml and must not be bundled into an MIT
+# distribution without a recorded licence decision. See docs/DECISIONS.md.
+pyvirtualcam
+pywebview
 uvicorn

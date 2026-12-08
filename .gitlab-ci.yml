@@ -1,0 +1,72 @@
+# ProjectBlur CI
+#
+# Scope: Linux shared runners only.
+#
+# Deliberately not built or run here:
+#   - native/virtual_camera and scripts/*.ps1 require Windows, MSVC, and UAC.
+#   - scripts/prepare_*.ps1 download model weights and require network access.
+#   - benchmarks/ and integration tests need prepared local model artifacts.
+# See docs/TESTING.md for the manual Windows commands.
+#
+# The unit suite is offline by contract (CODING_RULES.md): it mocks model
+# inference, downloads no weights, and touches no private data.
+#
+# No formatter, linter, or type checker runs here because the repository
+# configures none (AGENTS.md, "Testing Requirements").
+
+include:
+  - template: Security/Secret-Detection.gitlab-ci.yml
+
+stages:
+  - validate
+  - test
+  - secret-detection
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_TAG
+
+variables:
+  # Packaging metadata does not exist yet, so src is placed on the import path
+  # explicitly, exactly as docs/TESTING.md prescribes.
+  PYTHONPATH: src
+  PIP_CACHE_DIR: $CI_PROJECT_DIR/.cache/pip
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+  SECRET_DETECTION_ENABLED: "true"
+
+.python:
+  # 3.13 matches the currently verified development runtime. CODING_RULES.md
+  # records the supported range as not yet formalized; widen this into a
+  # parallel matrix once it is.
+  #
+  # Pinned to bookworm so the apt package names in unit-tests stay valid.
+  image: python:3.13-slim-bookworm
+  cache:
+    key:
+      files:
+        - requirements.txt
+    paths:
+      - .cache/pip
+
+syntax:
+  extends: .python
+  stage: validate
+  script:
+    - python -m compileall src examples benchmarks tests
+
+unit-tests:
+  extends: .python
+  stage: test
+  before_script:
+    # opencv-python links against libGL and glib; the slim image ships neither.
+    - apt-get update
+    - apt-get install -y --no-install-recommends libgl1 libglib2.0-0
+    - rm -rf /var/lib/apt/lists/*
+    - python -m pip install -r requirements.txt
+  script:
+    - python -m unittest discover -s tests -t . -p 'test_*.py' -v
+
+secret_detection:
+  stage: secret-detection

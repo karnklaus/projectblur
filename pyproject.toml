@@ -1,0 +1,48 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "projectblur"
+version = "0.2.0"
+description = "Local, in-memory face anonymization for images, video, and live streams."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi",
+    "opencv-python",
+    # Inference runtime (DEC-010): onnxruntime-directml carries CPU + DirectML EPs
+    # on Windows; other platforms get the standard CPU wheel. Both share the
+    # `onnxruntime` import name, so only the platform-matched one installs.
+    "onnxruntime-directml; sys_platform == 'win32'",
+    "onnxruntime; sys_platform != 'win32'",
+    "python-multipart",
+    "pywebview",
+    "uvicorn",
+]
+
+[project.optional-dependencies]
+# OpenVINO is an explicit reference detector, not the default (YuNet); keep it
+# out of the default install so a packaged desktop app stays lean. Install
+# with `pip install .[openvino]` to use PROJECTBLUR_DETECTOR=openvino.
+openvino = ["openvino==2026.2.1"]
+# Virtual-camera output for OBS Studio and conferencing applications. This is
+# an extra, not a default dependency, because pyvirtualcam is GPL-2.0 while
+# ProjectBlur itself is MIT: bundling it into a distributed build is a licence
+# decision that has not been made. Install with `pip install .[virtualcam]`.
+virtualcam = ["mss", "pyvirtualcam", "dxcam; sys_platform == 'win32'"]
+
+[project.scripts]
+# The desktop launcher: no command line, no browser tab, no localhost visible
+# to the user. `run.ps1` remains the developer path for `uvicorn --reload`.
+projectblur = "projectblur.desktop:main"
+# Publish an anonymized camera or screen into a system virtual camera so OBS
+# Studio or a conferencing application can consume it. Requires the
+# `virtualcam` extra.
+projectblur-virtual-camera = "projectblur.virtual_camera_cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"projectblur.web" = ["static/*.html"]

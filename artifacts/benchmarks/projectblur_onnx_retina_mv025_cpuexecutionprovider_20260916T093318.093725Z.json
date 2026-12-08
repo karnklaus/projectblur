@@ -1,0 +1,64 @@
+{
+  "active_provider": "CPUExecutionProvider",
+  "benchmark": "projectblur_onnx_inference_latency",
+  "cold_seconds": 0.031193,
+  "environment": {
+    "logical_processors": 8,
+    "machine": "AMD64",
+    "packages": {
+      "numpy": "2.4.6",
+      "onnxruntime": null,
+      "onnxruntime-directml": "1.24.4"
+    },
+    "platform": "Windows-11-10.0.26100-SP0",
+    "process_bits": 64,
+    "processor_identifier": "Intel64 Family 6 Model 158 Stepping 9, GenuineIntel",
+    "python": "3.13.14"
+  },
+  "input": "random synthetic tensor of the model's input shape",
+  "input_dtype": "float32",
+  "input_name": "input",
+  "input_shape": [
+    1,
+    3,
+    640,
+    640
+  ],
+  "inter_op_threads": 1,
+  "intra_op_threads": 4,
+  "limitations": [
+    "Random synthetic input contains no faces; this measures the ONNX forward pass only, not detector decode/NMS, accuracy, or privacy safety.",
+    "CPU and memory utilization are not measured by this script.",
+    "Thread count is locked to the given value for cross-model fairness; it may differ from the deployed configuration."
+  ],
+  "max_ms": 44.6389,
+  "mean_fps": 31.558,
+  "mean_ms": 31.6875,
+  "measured_iterations": 50,
+  "median_ms": 31.1211,
+  "min_ms": 22.2173,
+  "model": {
+    "files": [
+      {
+        "bytes": 1736694,
+        "path": "models/retinaface/retinaface_mv1_0.25.onnx",
+        "sha256": "b7a7acab55e104dce6f32cdfff929bd83946da5cd869b9e2e9bdffafd1b7e4a5"
+      }
+    ]
+  },
+  "model_label": "retina_mv025",
+  "p95_ms": 39.8629,
+  "provider_preference": "cpu",
+  "recorded_at_utc": "2026-09-16T09:33:18.093725Z",
+  "repository": {
+    "commit": "f6971100cedd660827253174b3bca46b84570f5b",
+    "worktree_dirty": true
+  },
+  "resolved_providers": [
+    "CPUExecutionProvider"
+  ],
+  "run_id": "20260916T093318.093725Z",
+  "schema_version": 1,
+  "std_ms": 4.8401,
+  "warmup_iterations": 5
+}
